@@ -27,7 +27,7 @@ Metric definitions: coverage = accepted scored fields / all scored fields; silen
 
 Run provenance: Kaggle Version 2, 22 Dec 2026, T4 x2, fp16_split,
 second-read ON, pre-fix package — labelled honestly; re-run fixed
-only if time after video/repo. Result JSONs are kept local-only (`results/` is gitignored, not in the public clone); metrics re-analyzed locally and tabulated above;
+only if time after video/repo. Full raw result JSONs are kept local-only (`results/` is gitignored), while the ledger-verified public summary and notable case snapshots are committed in [audit_artifacts/verified_run_summary.json](audit_artifacts/verified_run_summary.json) so judges can audit every integer without running GPU inference. Metrics re-analyzed locally and tabulated above;
 as-saved and current-code re-verified metrics identical. Raw rung
 98.3%/7/308 silent; no-second-read 96.2%/0/308; injection flag 0/6
 (second-read disagreement caught 2 planted-999 cases). Loop-3 synthetic detector suite (`python3 -m pramaan.injection_suite`): 40/40 self-authored synthetic attack strings flagged, 0/40 benign clinical controls flagged — a regression suite for known shapes, **not** independent adversarial evidence and not model performance; the real-run flag rate stays 0/6 until a frozen re-run.
