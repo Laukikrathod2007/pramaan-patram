@@ -1186,7 +1186,18 @@ tr:last-child td { border-bottom: 0; }
             <div class="card-box">
               <div class="drop-zone" id="jpDrop">
                 <b>Drop any sample paper image</b> (PNG / JPG / WebP) or <label style="color:var(--c-indigo);cursor:pointer;font-weight:700;text-decoration:underline">browse<input type="file" id="jpFile" accept="image/*" hidden></label>
-                <small>Never uploaded anywhere. Patram 1.5 (7.8B) requires a GPU — verify fields manually, paste extraction JSON, or connect your own endpoint.</small>
+                <small>Auto-read runs in-browser via Tesseract.js WASM (never uploaded to any server). Patram 1.5 benchmark numbers come from our Kaggle T4×2 run.</small>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+                <button type="button" class="btn primary sm" id="jpAutoOcrBtn">⚡ Auto-Read &amp; Verify Image</button>
+                <select id="jpOcrLang" style="font-size:12px;padding:5px 8px;border:1px solid var(--line-strong);background:var(--bg-panel);color:var(--ink)">
+                  <option value="eng">OCR: English</option>
+                  <option value="eng+hin">OCR: English + Hindi/Marathi</option>
+                </select>
+                <span id="jpOcrStatus" style="font-family:var(--font-mono);font-size:11px;color:var(--ink-muted)"></span>
+              </div>
+              <div id="jpOcrProgWrap" style="display:none;height:6px;background:var(--bg-panel);border:1px solid var(--line);margin-bottom:8px">
+                <div id="jpOcrProgBar" style="height:100%;width:0%;background:var(--c-indigo);transition:width 0.15s"></div>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
                 <button type="button" class="chip" id="jpRotBtn">↻ Rotate</button>
@@ -1959,6 +1970,128 @@ if (location.protocol.startsWith("http")) {
     }
   }).catch(() => {});
 }
+
+/* ==================== AUTOMATIC BROWSER OCR (TESSERACT.JS) ==================== */
+let jpOcrDataUrl = null;
+const jpOrigLoadSrc = jpLoadSrc;
+jpLoadSrc = function(src, label){
+  jpOcrDataUrl = src;
+  jpOrigLoadSrc(src, label);
+};
+
+function parseOcrToDoc(rawText, uiLang){
+  const text = String(rawText || "").replace(/[०-९]/g, ch => DEV_MAP[ch] || ch);
+  const low = text.toLowerCase();
+  const isLab = /haemoglobin|hemoglobin|glucose|creatinine|platelet|cholesterol|\btsh\b|g\/dl|mg\/dl|miu\/l/.test(low);
+  const medNames = ["paracetamol","metformin","amlodipine","atorvastatin","cetirizine","omeprazole","amoxicillin","ibuprofen","crocin","dolo","glycomet","pan-d","azithromycin","pantoprazole"];
+  const foundMed = medNames.find(m => low.includes(m));
+  const doseMatch = text.match(/(?:dose|खुराक|डोस)?\s*[:\-]?\s*(\d+(?:\.\d+)?)\s*(mg|mcg|g|ml|units)\b/i);
+  const freqMatch = text.match(/\b([0-2]-[0-2]-[0-2])\b/) || text.match(/\b(OD|BD|TDS|TID|HS)\b/i);
+  const abbrMap = { od:"1-0-0", bd:"1-0-1", tds:"1-1-1", tid:"1-1-1", hs:"0-0-1" };
+  let freq = null;
+  if (freqMatch) freq = abbrMap[freqMatch[1].toLowerCase()] || freqMatch[1];
+
+  const labTests = ["haemoglobin","fasting glucose","creatinine","platelet count","total cholesterol","tsh"];
+  const foundTest = labTests.find(t => low.includes(t));
+  const resMatch = text.match(/(\d+(?:\.\d+)?)\s*(g\/dL|mg\/dL|10\^9\/L|mIU\/L|mmol\/L|%)/i);
+
+  if (isLab || (foundTest && resMatch)) {
+    const val = resMatch ? Number(resMatch[1]) : null;
+    const unit = resMatch ? resMatch[2] : "";
+    const ev = resMatch ? resMatch[0] : "";
+    return {
+      doc_id: "judge-auto-ocr",
+      doc_type: "lab_report",
+      language: uiLang,
+      raw_response: rawText,
+      fields: {
+        test_name: { value: foundTest || "unknown", status: foundTest ? "accept" : "review", evidence_text: foundTest || "" },
+        result_value: { value: val, status: val === null ? "abstain" : "accept", evidence_text: ev },
+        result_unit: { value: unit, status: unit ? "accept" : "review", evidence_text: ev },
+        sample_date: { value: (text.match(/\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4}/) || [""])[0], status: "accept", evidence_text: "" }
+      }
+    };
+  }
+  const med = foundMed ? foundMed.charAt(0).toUpperCase() + foundMed.slice(1) : "";
+  const doseVal = doseMatch ? Number(doseMatch[1]) : null;
+  const doseUnit = doseMatch ? doseMatch[2].toLowerCase() : "mg";
+  const ev = doseMatch ? doseMatch[0] : "";
+  return {
+    doc_id: "judge-auto-ocr",
+    doc_type: "prescription",
+    language: uiLang,
+    raw_response: rawText,
+    fields: {
+      medicine: { value: med || null, status: med ? "accept" : "abstain", evidence_text: med },
+      dose_amount: { value: doseVal, status: doseVal === null ? "abstain" : "accept", evidence_text: ev },
+      dose_unit: { value: doseMatch ? doseUnit : "", status: doseMatch ? "accept" : "review", evidence_text: ev },
+      frequency: { value: freq || "", status: freq ? "accept" : "review", evidence_text: freqMatch ? freqMatch[0] : "" }
+    }
+  };
+}
+
+function loadTesseract(){
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload = () => resolve(window.Tesseract);
+    s.onerror = () => reject(new Error("Could not load Tesseract.js from CDN (offline or blocked)."));
+    document.head.appendChild(s);
+  });
+}
+
+$("#jpAutoOcrBtn").addEventListener("click", async () => {
+  const st = $("#jpOcrStatus");
+  const pw = $("#jpOcrProgWrap"), pb = $("#jpOcrProgBar");
+  const imgEl = $("#jpImg");
+  const src = jpOcrDataUrl || (imgEl.style.display !== "none" ? imgEl.src : null);
+  if (!src) {
+    st.textContent = "Drop or select an image first.";
+    return;
+  }
+  const btn = $("#jpAutoOcrBtn");
+  btn.disabled = true;
+  pw.style.display = "block"; pb.style.width = "5%";
+  st.textContent = "Loading in-browser OCR engine...";
+  try {
+    const Tesseract = await loadTesseract();
+    const lang = $("#jpOcrLang").value;
+    const { data } = await Tesseract.recognize(src, lang, {
+      logger: m => {
+        if (m.status) st.textContent = `${m.status} ${Math.round((m.progress || 0) * 100)}%`;
+        if (typeof m.progress === "number") pb.style.width = Math.max(8, Math.round(m.progress * 100)) + "%";
+      }
+    });
+    const rawText = (data && data.text || "").trim();
+    $("#jpRaw").value = rawText;
+    const parsed = parseOcrToDoc(rawText, $("#jpLang").value);
+    // Sync parsed values straight into the side-by-side form so judge can inspect/edit
+    $("#jpType").value = parsed.doc_type;
+    if (parsed.doc_type === "lab_report") {
+      $("#jpPrimaryLbl").textContent = "Test name"; $("#jpPrimary").value = parsed.fields.test_name.value || "";
+      $("#jpValLbl").textContent = "Result value"; $("#jpVal").value = parsed.fields.result_value.value ?? "";
+      $("#jpUnitLbl").textContent = "Result unit"; $("#jpUnit").value = parsed.fields.result_unit.value || "";
+      $("#jpExtraLbl").textContent = "Sample date"; $("#jpExtra").value = parsed.fields.sample_date.value || "";
+      $("#jpEv").value = parsed.fields.result_value.evidence_text || "";
+    } else {
+      $("#jpPrimaryLbl").textContent = "Medicine"; $("#jpPrimary").value = parsed.fields.medicine.value || "";
+      $("#jpValLbl").textContent = "Dose amount"; $("#jpVal").value = parsed.fields.dose_amount.value ?? "";
+      $("#jpUnitLbl").textContent = "Dose unit"; $("#jpUnit").value = parsed.fields.dose_unit.value || "";
+      $("#jpExtraLbl").textContent = "Frequency"; $("#jpExtra").value = parsed.fields.frequency.value || "";
+      $("#jpEv").value = parsed.fields.dose_amount.evidence_text || "";
+    }
+    const res = verifyDocObject(parsed);
+    res.source = "Automatic browser OCR (Tesseract.js " + lang + ") -> Pramaan live verification";
+    jpRender(res);
+    pb.style.width = "100%";
+    st.textContent = "Done — OCR + live verification complete.";
+  } catch (err) {
+    st.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /* Handwritten -> Inspect in Judge Workbench */
 $$("[data-inspect]").forEach(btn => btn.addEventListener("click", () => {
