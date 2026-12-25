@@ -198,6 +198,7 @@ current-code number is quoted.
   pipeline demo with simulated extraction, not live Patram inference;
   see `demo/README_DEMO.md`). Live URL once GitHub Pages is enabled:
   https://laukikrathod2007.github.io/pramaan-patram/demo/
+- **Ready-to-use Safety Gate CLI:** `python -m pramaan verify --input extraction.json --lang hi` (exit `0=green`, `1=amber`, `2=red`, zero GPU, stdlib-only). See [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md).
 - Public repository: https://github.com/Laukikrathod2007/pramaan-patram
 - `audit_artifacts/verified_run_summary.json` — ledger-verified public summary and notable case snapshots from the 22 Dec Kaggle Version 2 run.
 - `FAILURE_ANALYSIS.md` — failure taxonomy and analysis, filled 22 Dec
