@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+# Secrets — never commit
+.env
+.env.*
+.envrc
+*.token
+*token*.txt
+.kaggle/
+kaggle.json
+credentials*.json
+service-account*.json
+*secret*
+*.pem
+*.key
+*.p12
+.aws/
+.ssh/
+hf_token*
+
+# Model weights and checkpoints — gated, large, never redistribute
+*.safetensors
+*.bin
+*.gguf
+*.pt
+*.pth
+*.ckpt
+weights/
+checkpoints/
+models/
+hf_cache/
+.hf_cache/
+.cache/
+
+# Run outputs (commit only curated, synthetic-only result tables elsewhere)
+results/
+*.log
+/*results*.json
+
+# Kaggle packaging artifacts — whole folder is local-only (regenerate;
+# unpacked copies duplicate code/data and must not enter the public repo)
+kaggle_package/
+
+# Internal planning/audit docs — local only, never publish.
+# (Force-add to a PRIVATE repo only if a backup is explicitly wanted.)
+/BENCHMARKS.md
+/BENCHMARK_WHY_NOT_DRAFT.md
+/FOUNDER_AUDIT_2026-12-22.md
+/JUDGE_DRYRUN.md
+/MANUAL_SUBMIT_HANDOFF.md
+/OVERNIGHT_LOG.md
+/PLACEHOLDER_INVENTORY.md
+/REDTEAM_AUDIT_2026-12-22.md
+/REDTEAM_V6_2026-12-22.md
+/REPO_PRUNE_CHECKLIST.md
+/REPO_READINESS.md
+/SUBMISSION_CHECKLIST.md
+/SUBMISSION_FORM_TEXT.md
+/TEAM_BRIEF.md
+/TODO.md
+/VIDEO_SCRIPT.md
+/WRITEUP_DRAFT.md
+/FINAL_QA_2026-12-22.md
+/RESULTS_LEDGER.md
+/REPO_STAGE_READY_2026-12-22.md
+/PATRAM_OFFICIAL_REVIEW_2026-12-24.md
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
