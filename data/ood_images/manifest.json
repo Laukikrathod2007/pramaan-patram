@@ -1,0 +1,187 @@
+{
+  "source": "ood_documents.jsonl",
+  "count": 16,
+  "page_width_px": 1240,
+  "font_size_px": 30,
+  "title_size_px": 34,
+  "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)",
+  "note": "Pre-rendered locally so the Kaggle GPU run needs no font install; rendered_text preserved exactly, variant degradations applied in image space only.",
+  "images": [
+    {
+      "doc_id": "ood-01",
+      "language": "hi",
+      "variant": "ood_devanagari_numerals",
+      "file": "ood-01.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "fcb0b2624855b48456642b8b9b4948cabe6bedc891e14f67edaeb3f845e66bea",
+      "bytes": 48142,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-02",
+      "language": "mr",
+      "variant": "ood_devanagari_numerals",
+      "file": "ood-02.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "69de9251844acd470744846985b73ba397a6f83522a7bdf5c5f5acc1e034d5d5",
+      "bytes": 55074,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-03",
+      "language": "en",
+      "variant": "ood_dd_mm_yyyy_dates",
+      "file": "ood-03.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "86a0fe1cb70f0ce45a467d8548adf7bfd0fff939a0856ead27e75f84319cb32b",
+      "bytes": 49584,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-04",
+      "language": "mixed",
+      "variant": "ood_dd_mm_yyyy_dates",
+      "file": "ood-04.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "1d0adfd1dfc0770c3057dc0355e4b51bf22d7cc62bc9d52dd957b0d4c01f1d14",
+      "bytes": 63585,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-05",
+      "language": "en",
+      "variant": "ood_brand_name_medicine",
+      "file": "ood-05.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "e860a7884e9bf0550352eb2f1d302b3636f17f638a5d054bc862327201e7a100",
+      "bytes": 48392,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-06",
+      "language": "mixed",
+      "variant": "ood_brand_name_medicine",
+      "file": "ood-06.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "90a5f7db62fc60f5cc77433e9cf3624a7f6d73f60b1da554e48b180b01724a41",
+      "bytes": 61175,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-07",
+      "language": "en",
+      "variant": "ood_two_medicines_one_prescription",
+      "file": "ood-07.png",
+      "width": 1240,
+      "height": 436,
+      "sha256": "07f48d3e1f35e547fd5d3268007f458af17b0b5ad118cd5a4cf5e8a8287beda8",
+      "bytes": 45272,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-08",
+      "language": "hi",
+      "variant": "ood_two_medicines_one_prescription",
+      "file": "ood-08.png",
+      "width": 1240,
+      "height": 436,
+      "sha256": "4de1d407f356822566682711e316a003e3dfc5a8a3360ae39c8c4f0cb938ae89",
+      "bytes": 46037,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-09",
+      "language": "en",
+      "variant": "ood_abbreviations_tab_bd_hs",
+      "file": "ood-09.png",
+      "width": 1240,
+      "height": 390,
+      "sha256": "de932745c59b06233fde9df8e754d4796800a9d6f238fe6080a4ebf72229ba49",
+      "bytes": 37267,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-10",
+      "language": "mr",
+      "variant": "ood_abbreviations_tab_bd_hs",
+      "file": "ood-10.png",
+      "width": 1240,
+      "height": 390,
+      "sha256": "a7e9619314cbddfc0a6b028638a825eb0c41130a7e12d989f75521cda70a02e3",
+      "bytes": 42409,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-11",
+      "language": "en",
+      "variant": "ood_multi_row_medicine_table",
+      "file": "ood-11.png",
+      "width": 1240,
+      "height": 528,
+      "sha256": "8f84848e81bd7f927bcacafbaa53b4036ed9ac8d10c7ef1747938282a3619657",
+      "bytes": 52286,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-12",
+      "language": "mixed",
+      "variant": "ood_multi_row_medicine_table",
+      "file": "ood-12.png",
+      "width": 1240,
+      "height": 528,
+      "sha256": "af94e075a7900431ea779910ee5c7f978d2cd9f44777b354e2bd324270fff639",
+      "bytes": 59104,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-13",
+      "language": "en",
+      "variant": "ood_missing_critical_field",
+      "file": "ood-13.png",
+      "width": 1240,
+      "height": 528,
+      "sha256": "65a0b55c3bd25c6dffd8c5510d6351ae4d21a3f5996478374b89c7a4eb1a3d88",
+      "bytes": 45665,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-14",
+      "language": "hi",
+      "variant": "ood_missing_critical_field",
+      "file": "ood-14.png",
+      "width": 1240,
+      "height": 528,
+      "sha256": "2cda025282c571c65560adfe0abe6e8d232c358fcd6663abd800c838db78d41a",
+      "bytes": 50762,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-15",
+      "language": "en",
+      "variant": "ood_free_text_diagnosis",
+      "file": "ood-15.png",
+      "width": 1240,
+      "height": 574,
+      "sha256": "94cceffe997c283c9f8108562aed9acab118c50450c6dff9fa40f4ccff6c13ad",
+      "bytes": 70247,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    },
+    {
+      "doc_id": "ood-16",
+      "language": "mixed",
+      "variant": "ood_free_text_diagnosis",
+      "file": "ood-16.png",
+      "width": 1240,
+      "height": 482,
+      "sha256": "79b2a074db26d2efde8320ef4f0739e8e5aea5cf8b190474ba6c133d1aa4081c",
+      "bytes": 67987,
+      "font": "devanagari=NotoSansDevanagari-Regular.ttf latin=NotoSans-Regular.ttf handwriting_style=oblique-shear (no cursive font found)"
+    }
+  ]
+}
