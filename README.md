@@ -5,6 +5,8 @@
 > Saved historical result JSONs in `results/` from the 22 Dec Kaggle
 > Version 2 run remain untouched for provenance integrity.
 
+**Core idea:** Most document AI pipelines ask the VLM *"are you sure?"* — in our real run, Patram 1.5 answered `confidence: 1.0` even on a wrong dose. **Pramaan refuses to trust self-reported confidence:** every accepted value must pass proof-carrying evidence checks, clinical plausibility, cross-field consistency, and a blind reversed-order second read, and our trilingual (`en`/`hi`/`mr`) warning API structurally cannot accept an extracted value — so an unverified dose cannot leak to a patient.
+
 **Patram Innovision Hackathon (BharatGen), Track 3: "Zero silent errors."**
 Deadline: 28 Dec 2026, 11:59 PM IST. Team **Midnight Ciphers**,
 registered 19 Dec 2026 on HackerEarth; team is Laukik Rathod, Aayush
