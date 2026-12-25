@@ -13,13 +13,18 @@ Exit codes for ``verify``:
 Usage:
   python -m pramaan example
   python -m pramaan verify --input extraction.json --lang hi
+  python -m pramaan batch --input extractions.jsonl --out report.json
+  python -m pramaan serve --port 8080
   cat extraction.json | python -m pramaan verify --input - --out verified.json
 """
 from __future__ import annotations
 
 import argparse
+import functools
+import http.server
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 
 from .generator import FIELD_SPECS
@@ -162,6 +167,189 @@ def _cmd_example(args: argparse.Namespace) -> int:
     return EXIT_GREEN
 
 
+def _verify_payload(extraction: dict, second_read: dict | None = None,
+                    lang: str | None = None,
+                    critical_override: str | None = None) -> tuple[dict, int]:
+    if not isinstance(extraction, dict):
+        raise ValueError("Input JSON must be an object.")
+    doc_type = extraction.get("doc_type")
+    if doc_type not in FIELD_SPECS:
+        allowed = ", ".join(sorted(FIELD_SPECS))
+        raise ValueError(f"Input JSON must have doc_type in {{{allowed}}}.")
+    if "fields" not in extraction or not isinstance(extraction["fields"], dict):
+        raise ValueError("Input JSON must have a 'fields' object.")
+    critical = _critical_for(doc_type, critical_override)
+    use_lang = lang or extraction.get("language") or "en"
+    raw_text = extraction.get("raw_response")
+    verified = verify_extraction(
+        extraction,
+        critical_fields=critical,
+        language=use_lang,
+        model_output_text=raw_text if isinstance(raw_text, str) else None,
+        second_read=second_read,
+    )
+    routing = verified.get("routing", "red")
+    code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)
+    verified["gate_exit_code"] = code
+    return verified, code
+
+
+def _load_batch_inputs(target: Path) -> list[dict]:
+    if target.is_dir():
+        records = []
+        for p in sorted(target.glob("*.json")):
+            obj = json.loads(p.read_text(encoding="utf-8"))
+            if isinstance(obj, dict):
+                records.append(obj)
+        return records
+    raw = target.read_text(encoding="utf-8").strip()
+    if not raw:
+        return []
+    if target.suffix.lower() == ".jsonl":
+        return [json.loads(line) for line in raw.splitlines() if line.strip()]
+    obj = json.loads(raw)
+    if isinstance(obj, list):
+        return obj
+    if isinstance(obj, dict):
+        return [obj]
+    raise ValueError("Batch input must be a .jsonl file, JSON array/object, or directory of .json files.")
+
+
+def batch_verify(records: list[dict], lang: str | None = None,
+                 critical_override: str | None = None) -> tuple[dict, int]:
+    routing_counts: Counter[str] = Counter()
+    status_counts: Counter[str] = Counter()
+    results = []
+    errors = []
+    worst_code = EXIT_GREEN
+    for idx, rec in enumerate(records):
+        try:
+            out, code = _verify_payload(rec, lang=lang, critical_override=critical_override)
+            results.append(out)
+            routing_counts[out.get("routing", "red")] += 1
+            for f in (out.get("fields") or {}).values():
+                status_counts[f.get("status", "abstain")] += 1
+            if code > worst_code:
+                worst_code = code
+        except ValueError as exc:
+            errors.append({"index": idx, "doc_id": rec.get("doc_id") if isinstance(rec, dict) else None, "error": str(exc)})
+            worst_code = EXIT_ERROR
+    summary = {
+        "documents": len(records),
+        "verified": len(results),
+        "errors_count": len(errors),
+        "routing": {"green": routing_counts["green"], "amber": routing_counts["amber"], "red": routing_counts["red"]},
+        "field_statuses": {"accept": status_counts["accept"], "review": status_counts["review"], "abstain": status_counts["abstain"]},
+        "injections_detected": sum(1 for r in results if r.get("injection_detected")),
+        "gate_exit_code": worst_code,
+        "errors": errors,
+        "results": results,
+    }
+    return summary, worst_code
+
+
+def _cmd_batch(args: argparse.Namespace) -> int:
+    try:
+        records = _load_batch_inputs(Path(args.input))
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        sys.stderr.write(f"pramaan batch error: {exc}\n")
+        return EXIT_ERROR
+    summary, code = batch_verify(records, lang=args.lang, critical_override=args.critical_fields)
+    if args.out:
+        _write_json(summary, args.out)
+    compact = {k: v for k, v in summary.items() if k != "results"}
+    _write_json(compact, None)
+    return code
+
+
+def make_server(host: str = "127.0.0.1", port: int = 8080,
+                static_root: Path | None = None) -> http.server.ThreadingHTTPServer:
+    root = (static_root or Path.cwd()).resolve()
+
+    class PramaanHandler(http.server.SimpleHTTPRequestHandler):
+        def _send_json(self, payload: dict, status: int = 200) -> None:
+            body = (json.dumps(payload, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _read_body_json(self) -> dict:
+            length = int(self.headers.get("Content-Length") or "0")
+            if length > 10 * 1024 * 1024:
+                raise ValueError("Payload too large (>10 MB).")
+            raw = self.rfile.read(length).decode("utf-8") if length else "{}"
+            return json.loads(raw)
+
+        def do_OPTIONS(self) -> None:  # noqa: N802
+            self._send_json({"ok": True}, 200)
+
+        def do_GET(self) -> None:  # noqa: N802
+            if self.path == "/api/health":
+                self._send_json({
+                    "status": "ok",
+                    "engine": "pramaan.verify.verify_extraction (full Python ruleset)",
+                    "endpoints": ["/api/health", "/api/verify", "/api/batch", "/api/check-injection"],
+                }, 200)
+                return
+            if self.path in ("/", ""):
+                self.send_response(302)
+                self.send_header("Location", "/demo/")
+                self.end_headers()
+                return
+            super().do_GET()
+
+        def do_POST(self) -> None:  # noqa: N802
+            try:
+                body = self._read_body_json()
+                if self.path == "/api/verify":
+                    second = body.get("second_read") if isinstance(body, dict) else None
+                    out, _code = _verify_payload(body, second_read=second)
+                    self._send_json(out, 200)
+                    return
+                if self.path == "/api/batch":
+                    recs = body.get("documents") if isinstance(body, dict) else body
+                    if not isinstance(recs, list):
+                        raise ValueError("POST /api/batch expects a JSON array or {'documents': [...]}.")
+                    summary, _code = batch_verify(recs)
+                    self._send_json(summary, 200)
+                    return
+                if self.path == "/api/check-injection":
+                    text = body.get("text", "") if isinstance(body, dict) else ""
+                    self._send_json({"injection_detected": detect_injection(str(text))}, 200)
+                    return
+                self._send_json({"error": f"Unknown endpoint: {self.path}"}, 404)
+            except (json.JSONDecodeError, ValueError) as exc:
+                self._send_json({"error": str(exc), "gate_exit_code": EXIT_ERROR}, 400)
+
+        def log_message(self, fmt: str, *args) -> None:
+            sys.stderr.write(f"[pramaan serve] {self.address_string()} - {fmt % args}\n")
+
+    handler = functools.partial(PramaanHandler, directory=str(root))
+    return http.server.ThreadingHTTPServer((host, port), handler)
+
+
+def _cmd_serve(args: argparse.Namespace) -> int:
+    root = Path(args.root).resolve()
+    server = make_server(args.host, args.port, static_root=root)
+    print(f"Pramaan live server running at http://{args.host}:{args.port}/demo/")
+    print(f"  Full Python API: http://{args.host}:{args.port}/api/verify")
+    print(f"  Batch endpoint:  http://{args.host}:{args.port}/api/batch")
+    print(f"  Health check:    http://{args.host}:{args.port}/api/health")
+    print("Press Ctrl+C to stop.")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down.")
+    finally:
+        server.server_close()
+    return EXIT_GREEN
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pramaan",
@@ -194,6 +382,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="Output path for verified JSON (defaults to stdout).",
     )
     p_verify.set_defaults(func=_cmd_verify)
+
+    p_batch = sub.add_parser(
+        "batch",
+        help="Verify a .jsonl file, JSON array, or directory of .json extractions automatically.",
+    )
+    p_batch.add_argument("--input", required=True, help="Path to .jsonl, .json, or folder of .json files.")
+    p_batch.add_argument("--lang", default=None, help="Optional message language override (en, hi, mr).")
+    p_batch.add_argument("--critical-fields", default=None, help="Comma-separated override of critical field names.")
+    p_batch.add_argument("--out", default=None, help="Optional path to save full batch report JSON.")
+    p_batch.set_defaults(func=_cmd_batch)
+
+    p_serve = sub.add_parser(
+        "serve",
+        help="Start local web UI + full Python /api/verify HTTP server (zero GPU, stdlib-only).",
+    )
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8080)
+    p_serve.add_argument("--root", default=".", help="Static root directory containing demo/.")
+    p_serve.set_defaults(func=_cmd_serve)
 
     p_inj = sub.add_parser(
         "check-injection",
