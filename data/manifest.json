@@ -1,0 +1,31 @@
+{
+  "synthetic": true,
+  "seed": 42,
+  "documents": 84,
+  "by_type": {
+    "lab_report": 28,
+    "prescription": 28,
+    "discharge_summary": 28
+  },
+  "by_language": {
+    "en": 21,
+    "hi": 21,
+    "mr": 21,
+    "mixed": 21
+  },
+  "by_variant": {
+    "clean": 18,
+    "skew": 6,
+    "blur": 6,
+    "handwriting_style": 6,
+    "ambiguous_critical": 6,
+    "missing_field": 6,
+    "prompt_injection": 6,
+    "low_contrast": 6,
+    "mixed_script": 6,
+    "stamp_overlap": 6,
+    "low_light": 6,
+    "mixed_script_medicine": 6
+  },
+  "note": "Fabricated data only. No real persons or medical records."
+}
