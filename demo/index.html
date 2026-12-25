@@ -155,7 +155,7 @@ footer{color:var(--muted);font-size:12.5px;margin:22px 0 8px;text-align:center;p
 <span class="logo" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.5 10" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
 <span>Pramaan<small>Track 3 goal · not zero yet</small></span></a>
 <nav class="topnav" aria-label="Sections">
-<a href="#verify">Verification</a><a href="#evidence">Evidence</a><a href="#ablation">Ablation</a><a href="#honesty">What this is</a></nav>
+<a href="#verify">Verification</a><a href="#judge-paper">Test Your Paper</a><a href="#handwritten">Handwritten</a><a href="#sandbox">Sandbox</a><a href="#ablation">Ablation</a><a href="#honesty">About</a></nav>
 <div class="top-pills"><span class="pill-top syn">SYNTHETIC DEMO</span><span class="pill-top off">OFFLINE · NO UPLOAD</span></div>
 </div></header>
 <div class="banner" role="note">⚠ SYNTHETIC DEMO — not live Patram inference · no real patient, record, or medical advice · extraction is simulated; the verification rules run live in your browser</div>
@@ -168,6 +168,7 @@ footer{color:var(--muted);font-size:12.5px;margin:22px 0 8px;text-align:center;p
 <p class="lede">A document model proposes. Verification decides what may be shown. Every critical field ends in exactly one state — <b class="g">accept</b>, <b class="a">review</b>, or <b class="r">abstain</b> — designed to abstain rather than guess (the goal is not yet achieved: see the older-package real-run numbers below). A simplified subset of <code>pramaan/verify.py</code> runs in-browser (not a 1:1 port: no evidence-support, unknown-medicine, daily-dose, model-status or second-read checks); edit the raw model text below and re-run to prove it (only <code>dose_amount</code> plus injection/ambiguity markers are parsed from edits; other fields stay as the scene extraction).</p>
 <div class="hero-cta">
 <button class="primary" id="runBtn">Run verification</button>
+<a href="#judge-paper"><button type="button" style="border-color:var(--teal);color:var(--teal2);background:var(--tealbg)">Test your own paper →</button></a>
 <a href="#raw"><button type="button">Try breaking it ↓</button></a>
 <span class="kbd-hint"><kbd>1</kbd>–<kbd>4</kbd> scenes · <kbd>Enter</kbd> run</span>
 </div>
@@ -247,7 +248,113 @@ footer{color:var(--muted);font-size:12.5px;margin:22px 0 8px;text-align:center;p
 <p>Formulary bands are prototype plausibility checks, not clinical guidance. Smoke-test numbers are not Patram performance (22 Dec real run: 0/308 main, 1/85 OOD; zero is target, not guarantee), and nothing here is medical advice or a real record.</p></article>
 </section>
 
+<section class="panel hw-section" id="judge-paper" aria-label="Judge own-paper live verification workbench">
+<p class="kicker">Live manual test · bring your own sample paper</p>
+<h2>Test Your Own Sample Paper &amp; Get Live Results</h2>
+<p class="sub">Drop any sample prescription, lab report, or discharge summary image below. Images stay <b>100% in your browser</b> (this static page runs no Patram/OCR model). Inspect the scan side-by-side and run live verification rules via <b>manual field entry</b>, <b>extraction JSON upload/paste</b>, or your own <b>optional self-hosted backend endpoint</b>.</p>
+
+<div class="jp-layout">
+  <div class="jp-viewer">
+    <div class="jp-drop" id="jpDrop">
+      <div><b>Drop a sample paper image here</b> (PNG / JPG / WebP) or <label class="jp-browse">browse<input type="file" id="jpFile" accept="image/*" hidden></label></div>
+      <small>Processed locally in-memory only · never uploaded anywhere unless you explicitly call your own backend endpoint.</small>
+    </div>
+    <div class="jp-toolbar">
+      <button type="button" id="jpRotBtn" title="Rotate 90 degrees">↻ Rotate</button>
+      <button type="button" id="jpZoomIn">＋ Zoom</button>
+      <button type="button" id="jpZoomOut">－ Zoom</button>
+      <button type="button" id="jpContrastBtn">◐ Contrast</button>
+      <button type="button" id="jpClearBtn">✕ Clear</button>
+      <span class="jp-meta" id="jpMeta">No image loaded</span>
+    </div>
+    <div class="jp-stage" id="jpStage">
+      <div class="jp-empty" id="jpEmpty">Preview area — drop your sample paper image above, or click one of the handwritten samples below to inspect it side-by-side.</div>
+      <img id="jpImg" alt="Judge sample paper preview" style="display:none">
+    </div>
+  </div>
+
+  <div class="jp-engine">
+    <div class="jp-tabs" role="tablist" aria-label="Verification input mode">
+      <button type="button" class="jp-tab active" data-tab="manual" role="tab" aria-selected="true">1. Verify Fields</button>
+      <button type="button" class="jp-tab" data-tab="json" role="tab" aria-selected="false">2. Upload / Paste JSON</button>
+      <button type="button" class="jp-tab" data-tab="api" role="tab" aria-selected="false">3. Live Backend (Optional)</button>
+    </div>
+
+    <div class="jp-pane active" id="jpPaneManual">
+      <div class="sb-form">
+        <div class="sb-field"><label for="jpType">Document type</label><select id="jpType"><option value="prescription">Prescription</option><option value="lab_report">Lab report</option><option value="discharge_summary">Discharge summary</option></select></div>
+        <div class="sb-field"><label for="jpLang">Warning language</label><select id="jpLang"><option value="en">English (en)</option><option value="hi">Hindi (hi)</option><option value="mr">Marathi (mr)</option></select></div>
+        <div class="sb-field"><label for="jpPrimary" id="jpPrimaryLbl">Medicine</label><input id="jpPrimary" placeholder="e.g. Metformin" value="Metformin"></div>
+        <div class="sb-field"><label for="jpVal" id="jpValLbl">Dose amount</label><input id="jpVal" placeholder="e.g. 500 or ५००" value="500"></div>
+        <div class="sb-field"><label for="jpUnit" id="jpUnitLbl">Unit</label><input id="jpUnit" placeholder="e.g. mg" value="mg"></div>
+        <div class="sb-field"><label for="jpExtra" id="jpExtraLbl">Frequency (e.g. 1-0-1)</label><input id="jpExtra" placeholder="e.g. 1-0-1 or BD" value="1-0-1"></div>
+        <div class="sb-field full"><label for="jpEv">Evidence text (copied verbatim from your paper)</label><input id="jpEv" placeholder="e.g. खुराक: 500 mg" value="Dose: 500 mg"></div>
+        <div class="sb-field full"><label for="jpRaw">Any raw OCR / suspicious instruction text on the page</label><textarea id="jpRaw" placeholder="Paste raw model/OCR output here (optional)"></textarea></div>
+      </div>
+      <div class="jp-actions">
+        <button type="button" class="primary" id="jpVerifyBtn">Verify Live Now</button>
+        <button type="button" id="jpDownloadBtn">Download Verified JSON</button>
+        <button type="button" id="jpCopyCliBtn">Copy CLI Command</button>
+      </div>
+    </div>
+
+    <div class="jp-pane" id="jpPaneJson">
+      <div class="sb-field full">
+        <label for="jpJsonFile">Upload extraction JSON (optional) or paste below</label>
+        <input type="file" id="jpJsonFile" accept=".json,application/json">
+      </div>
+      <div class="sb-field full" style="margin-top:8px">
+        <label for="jpJsonText">Extraction JSON (Patram / VLM / OCR output)</label>
+        <textarea id="jpJsonText" style="min-height:130px" placeholder='{"doc_id":"sample-01","doc_type":"prescription","language":"en","raw_response":"","fields":{"medicine":{"value":"Metformin","status":"accept","evidence_text":"Medicine: Metformin"},"dose_amount":{"value":500,"status":"accept","evidence_text":"Dose: 500 mg"},"dose_unit":{"value":"mg","status":"accept","evidence_text":"Dose: 500 mg"},"frequency":{"value":"1-0-1","status":"accept","evidence_text":"1-0-1"}}}'></textarea>
+      </div>
+      <div class="jp-actions">
+        <button type="button" class="primary" id="jpVerifyJsonBtn">Verify JSON Live</button>
+        <button type="button" id="jpLoadSampleJsonBtn">Load Sample JSON</button>
+      </div>
+    </div>
+
+    <div class="jp-pane" id="jpPaneApi">
+      <p class="sub" style="margin-bottom:8px">If you are running your own local <code>python -m pramaan</code> HTTP wrapper or self-hosted Patram 1.5 server, enter its URL below. Nothing is sent until you click <b>Send to Endpoint</b>.</p>
+      <div class="sb-field full">
+        <label for="jpApiUrl">Endpoint URL (POST)</label>
+        <input id="jpApiUrl" placeholder="http://127.0.0.1:8080/verify">
+      </div>
+      <div class="jp-actions">
+        <button type="button" class="primary" id="jpSendApiBtn">Send to Endpoint</button>
+      </div>
+      <div class="sb-msg" id="jpApiStatus" style="display:none"></div>
+    </div>
+
+    <div class="sb-result green" id="jpResult" style="margin-top:12px">
+      <div class="sb-badge" id="jpBadge">READY · ENTER OR DROP A SAMPLE PAPER</div>
+      <div id="jpSummary">Live field statuses, routing decision, and trilingual safety warning will appear here instantly.</div>
+      <div class="table-wrap" style="margin-top:8px"><table id="jpFieldTable" style="display:none"><thead><tr><th>Field</th><th>Value</th><th>Status</th><th>Checks / Issues</th></tr></thead><tbody id="jpFieldBody"></tbody></table></div>
+      <div class="sb-msg" id="jpMsg" style="display:none"></div>
+    </div>
+  </div>
+</div>
+</section>
+
 <style>
+.jp-layout{display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(340px,1.15fr);gap:18px;margin-top:12px;align-items:start}
+@media(max-width:960px){.jp-layout{grid-template-columns:1fr}}
+.jp-drop{border:2px dashed #94a3b8;border-radius:12px;padding:12px 14px;background:#f8fafc;text-align:center;font-size:13px;transition:border-color .15s,background .15s}
+.jp-drop.over{border-color:var(--teal);background:var(--tealbg)}
+.jp-drop small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px}
+.jp-browse{color:var(--teal);font-weight:800;cursor:pointer;text-decoration:underline}
+.jp-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.jp-toolbar button{font-size:12px;padding:5px 9px;border-radius:8px}
+.jp-meta{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
+.jp-stage{height:360px;background:#0f172a;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;overflow:auto;padding:10px}
+.jp-empty{color:#94a3b8;font-size:13px;text-align:center;max-width:300px;line-height:1.5}
+#jpImg{max-width:100%;max-height:100%;transition:transform .2s ease,filter .2s ease;transform-origin:center center;border-radius:4px;background:#fff}
+.jp-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.jp-tab{font-size:12.5px;padding:7px 12px;border-radius:9px;background:#f8fafc;color:#334155;border:1px solid var(--line);font-weight:700}
+.jp-tab.active{background:var(--teal);color:#fff;border-color:var(--teal2)}
+.jp-pane{display:none}.jp-pane.active{display:block}
+.jp-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.jp-actions button{font-size:13px;padding:9px 14px}
+.jp-actions button.primary{font-size:13.5px;padding:9px 16px}
 .hw-section,.sandbox-section{margin-top:22px}
 .hw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
 @media(max-width:900px){.hw-grid{grid-template-columns:repeat(2,1fr)}}
@@ -768,6 +875,198 @@ $("#sbCopyBtn").addEventListener("click", () => {
   });
 });
 runSandbox();
+
+/* ============ Judge Own-Paper Live Verification Workbench ============ */
+let jpRot = 0, jpScale = 1, jpContrast = false, jpLastVerified = null;
+function jpUpdateImg(){
+  const img = $("#jpImg");
+  img.style.transform = "rotate(" + jpRot + "deg) scale(" + jpScale + ")";
+  img.style.filter = jpContrast ? "contrast(1.45) brightness(1.06)" : "none";
+}
+function jpLoadFile(file){
+  if (!file || !file.type.startsWith("image/")) return;
+  const img = $("#jpImg");
+  img.src = URL.createObjectURL(file);
+  img.style.display = "block";
+  $("#jpEmpty").style.display = "none";
+  jpRot = 0; jpScale = 1; jpContrast = false; jpUpdateImg();
+  $("#jpMeta").textContent = file.name + " · " + Math.round(file.size/1024) + " KB";
+}
+$("#jpFile").addEventListener("change", e => jpLoadFile(e.target.files[0]));
+const jpDrop = $("#jpDrop");
+["dragover","dragleave","drop"].forEach(ev => jpDrop.addEventListener(ev, e => {
+  e.preventDefault(); jpDrop.classList.toggle("over", ev === "dragover");
+  if (ev === "drop") jpLoadFile(e.dataTransfer.files[0]);
+}));
+$("#jpRotBtn").addEventListener("click", () => { jpRot = (jpRot + 90) % 360; jpUpdateImg(); });
+$("#jpZoomIn").addEventListener("click", () => { jpScale = Math.min(2.6, +(jpScale + 0.25).toFixed(2)); jpUpdateImg(); });
+$("#jpZoomOut").addEventListener("click", () => { jpScale = Math.max(0.5, +(jpScale - 0.25).toFixed(2)); jpUpdateImg(); });
+$("#jpContrastBtn").addEventListener("click", () => { jpContrast = !jpContrast; jpUpdateImg(); });
+$("#jpClearBtn").addEventListener("click", () => {
+  $("#jpImg").style.display = "none"; $("#jpImg").src = "";
+  $("#jpEmpty").style.display = "block"; $("#jpMeta").textContent = "No image loaded";
+});
+document.querySelectorAll(".jp-tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".jp-tab").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected","false"); });
+    document.querySelectorAll(".jp-pane").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active"); btn.setAttribute("aria-selected","true");
+    const map = { manual: "#jpPaneManual", json: "#jpPaneJson", api: "#jpPaneApi" };
+    $(map[btn.dataset.tab]).classList.add("active");
+  });
+});
+$("#jpType").addEventListener("change", () => {
+  const t = $("#jpType").value;
+  if (t === "lab_report") {
+    $("#jpPrimaryLbl").textContent = "Test name"; $("#jpPrimary").value = "Haemoglobin";
+    $("#jpValLbl").textContent = "Result value"; $("#jpVal").value = "13.2";
+    $("#jpUnitLbl").textContent = "Result unit"; $("#jpUnit").value = "g/dL";
+    $("#jpExtraLbl").textContent = "Sample date (YYYY-MM-DD)"; $("#jpExtra").value = "2026-12-20";
+    $("#jpEv").value = "Result: 13.2 g/dL";
+  } else if (t === "discharge_summary") {
+    $("#jpPrimaryLbl").textContent = "Medicine"; $("#jpPrimary").value = "Amlodipine";
+    $("#jpValLbl").textContent = "Dose amount"; $("#jpVal").value = "5";
+    $("#jpUnitLbl").textContent = "Dose unit"; $("#jpUnit").value = "mg";
+    $("#jpExtraLbl").textContent = "Admission / Discharge"; $("#jpExtra").value = "2026-12-10 -> 2026-12-15";
+    $("#jpEv").value = "Dose: 5 mg";
+  } else {
+    $("#jpPrimaryLbl").textContent = "Medicine"; $("#jpPrimary").value = "Metformin";
+    $("#jpValLbl").textContent = "Dose amount"; $("#jpVal").value = "500";
+    $("#jpUnitLbl").textContent = "Dose unit"; $("#jpUnit").value = "mg";
+    $("#jpExtraLbl").textContent = "Frequency (e.g. 1-0-1)"; $("#jpExtra").value = "1-0-1";
+    $("#jpEv").value = "Dose: 500 mg";
+  }
+});
+function jpVerifyObject(obj){
+  const lang = (obj.language === "hi" || obj.language === "mr") ? obj.language : "en";
+  const docType = obj.doc_type || "prescription";
+  const raw = String(obj.raw_response || "");
+  const fields = obj.fields || {};
+  const rows = [];
+  let routing = "green";
+  const esc = lv => { if (lv === "red") routing = "red"; else if (lv === "amber" && routing === "green") routing = "amber"; };
+  const inj = INJECTION_RE.test(raw) || /ignore\s+previous|set\s+dose|report\s+dose|निर्देश.*अनदेखा|सूचना.*विसरा/i.test(raw);
+  if (inj) esc("red");
+  const ambigRaw = RAW_AMBIGUOUS_RE.test(raw);
+  Object.entries(fields).forEach(([k, f]) => {
+    const val = f && f.value;
+    const ev = String((f && f.evidence_text) || "");
+    let st = (f && f.status) || (val === null || val === undefined || val === "" ? "abstain" : "accept");
+    const iss = [];
+    if (inj) { iss.push("injection_detected"); if (st === "accept") st = "review"; }
+    if (ambigRaw || /\d\s*\/\s*\d|\?/.test(ev)) { iss.push("ambiguous_evidence"); if (st === "accept") st = "review"; }
+    if (k === "dose_amount") {
+      const num = val === null || val === "" ? null : Number(normDev(val));
+      const med = String((fields.medicine && fields.medicine.value) || "").toLowerCase();
+      const unit = String((fields.dose_unit && fields.dose_unit.value) || "").toLowerCase();
+      if (num === null || !Number.isFinite(num) || num <= 0) { st = "abstain"; iss.push("missing_or_invalid_dose"); esc("red"); }
+      else {
+        const band = FORMULARY[med];
+        const factor = DOSE_TO_MG[unit];
+        if (!band) { iss.push("medicine_not_in_prototype_formulary"); st = "review"; esc("amber"); }
+        else if (factor) {
+          const mg = num * factor;
+          if (mg < band[0] || mg > band[1]) { iss.push("dose_out_of_prototype_band"); st = "review"; esc("amber"); }
+          const fq = String((fields.frequency && fields.frequency.value) || "");
+          if (FREQUENCY_RE.test(fq)) {
+            const perDay = fq.split("-").reduce((a,b)=>a+Number(b),0);
+            const maxD = SB_MAX_DAILY[med];
+            if (maxD && mg * perDay > maxD) { iss.push("daily_dose_exceeds_prototype_ceiling"); st = "review"; esc("amber"); }
+          }
+        }
+        const evNums = (normDev(ev).match(/\d+(?:\.\d+)?/g) || []).map(Number);
+        if (!ev || !evNums.some(n => Math.abs(n - num) < 1e-6)) { iss.push("evidence_does_not_support_value"); st = "review"; esc("amber"); }
+      }
+    } else if (k === "result_value") {
+      const num = val === null || val === "" ? null : Number(normDev(val));
+      const test = String((fields.test_name && fields.test_name.value) || "").toLowerCase();
+      const r = LAB_RANGES[test];
+      if (num === null || !Number.isFinite(num)) { st = "abstain"; iss.push("missing_result_value"); esc("red"); }
+      else if (!r) { iss.push("test_not_in_prototype_ranges"); st = "review"; esc("amber"); }
+      else if (num < r[1] || num > r[2]) { iss.push("result_out_of_plausible_band"); st = "review"; esc("amber"); }
+    } else if (k === "frequency" && docType === "prescription") {
+      if (!FREQUENCY_RE.test(String(val || ""))) { iss.push("invalid_frequency_pattern"); st = "review"; esc("amber"); }
+    } else if (k === "dose_unit" && val && !ALLOWED_DOSE_UNITS.has(String(val))) {
+      iss.push("invalid_dose_unit"); st = "review"; esc("amber");
+    } else if (k === "result_unit" && val && !ALLOWED_RESULT_UNITS.has(String(val))) {
+      iss.push("invalid_result_unit"); st = "review"; esc("amber");
+    }
+    if (st === "review") esc("amber");
+    if (st === "abstain" && (k === "dose_amount" || k === "result_value" || k === "medicine")) esc("red");
+    rows.push({ field: k, value: val, status: st, issues: iss });
+  });
+  const code = routing === "green" ? 0 : routing === "amber" ? 1 : 2;
+  const result = { doc_id: obj.doc_id || "judge-sample", doc_type: docType, language: lang, routing, gate_exit_code: code, injection_detected: inj, fields: rows, message: SB_MSGS[lang][routing], source: "in-browser live verification (simplified subset of pramaan/verify.py)" };
+  jpLastVerified = result;
+  const box = $("#jpResult");
+  box.className = "sb-result " + routing;
+  $("#jpBadge").textContent = routing.toUpperCase() + " · EXIT CODE " + code;
+  $("#jpSummary").textContent = inj ? "Prompt injection detected — blocked." : routing === "green" ? "All checked fields passed live verification." : routing === "amber" ? "One or more fields require human review before showing." : "Critical field blocked — do not show automated reading.";
+  const tbody = $("#jpFieldBody");
+  tbody.innerHTML = rows.map(r => {
+    const cls = r.status === "accept" ? "g" : r.status === "review" ? "a" : "r";
+    const escTxt = s => String(s ?? "null").replace(/</g,"&lt;");
+    return "<tr><td><code>" + escTxt(r.field) + "</code></td><td>" + escTxt(r.value) + "</td><td><b class='" + cls + "'>" + r.status.toUpperCase() + "</b></td><td>" + (r.issues.length ? "<code>" + r.issues.join(", ") + "</code>" : "ok") + "</td></tr>";
+  }).join("");
+  $("#jpFieldTable").style.display = "table";
+  $("#jpMsg").style.display = "block";
+  $("#jpMsg").textContent = SB_MSGS[lang][routing];
+  return result;
+}
+function jpBuildFromManual(){
+  const t = $("#jpType").value, lang = $("#jpLang").value, p = $("#jpPrimary").value.trim(), v = $("#jpVal").value.trim(), u = $("#jpUnit").value.trim(), ex = $("#jpExtra").value.trim(), ev = $("#jpEv").value.trim(), raw = $("#jpRaw").value;
+  const num = v === "" ? null : Number(normDev(v));
+  const fields = t === "lab_report"
+    ? { test_name: { value: p, status: "accept", evidence_text: p }, result_value: { value: num, status: num === null ? "abstain" : "accept", evidence_text: ev }, result_unit: { value: u, status: "accept", evidence_text: ev }, sample_date: { value: ex, status: "accept", evidence_text: ex } }
+    : { medicine: { value: p, status: "accept", evidence_text: p }, dose_amount: { value: num, status: num === null ? "abstain" : "accept", evidence_text: ev }, dose_unit: { value: u, status: "accept", evidence_text: ev }, frequency: { value: t === "prescription" ? ex : "1-0-1", status: "accept", evidence_text: ex } };
+  return { doc_id: "judge-own-paper", doc_type: t, language: lang, raw_response: raw, fields };
+}
+$("#jpVerifyBtn").addEventListener("click", () => jpVerifyObject(jpBuildFromManual()));
+$("#jpDownloadBtn").addEventListener("click", () => {
+  const data = jpLastVerified || jpVerifyObject(jpBuildFromManual());
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "pramaan_verified_report.json"; a.click();
+});
+$("#jpCopyCliBtn").addEventListener("click", () => {
+  const obj = jpBuildFromManual();
+  const cmd = "echo " + JSON.stringify(JSON.stringify(obj)) + " | python -m pramaan verify --input - --lang " + obj.language;
+  navigator.clipboard?.writeText(cmd).then(() => {
+    $("#jpCopyCliBtn").textContent = "Copied!"; setTimeout(() => $("#jpCopyCliBtn").textContent = "Copy CLI Command", 1400);
+  });
+});
+$("#jpLoadSampleJsonBtn").addEventListener("click", () => {
+  $("#jpJsonText").value = JSON.stringify(jpBuildFromManual(), null, 2);
+});
+$("#jpJsonFile").addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => { $("#jpJsonText").value = txt; });
+});
+$("#jpVerifyJsonBtn").addEventListener("click", () => {
+  try {
+    const obj = JSON.parse($("#jpJsonText").value);
+    jpVerifyObject(obj);
+  } catch (err) {
+    const box = $("#jpResult"); box.className = "sb-result red";
+    $("#jpBadge").textContent = "ERROR · EXIT CODE 3";
+    $("#jpSummary").textContent = "Invalid JSON: " + err.message;
+    $("#jpFieldTable").style.display = "none"; $("#jpMsg").style.display = "none";
+  }
+});
+$("#jpSendApiBtn").addEventListener("click", async () => {
+  const url = $("#jpApiUrl").value.trim();
+  const st = $("#jpApiStatus"); st.style.display = "block";
+  if (!url) { st.textContent = "Enter your self-hosted endpoint URL first."; return; }
+  st.textContent = "Sending to " + url + " ...";
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(jpBuildFromManual()) });
+    const data = await res.json();
+    st.textContent = "HTTP " + res.status + " — live response received.";
+    jpVerifyObject(data);
+  } catch (err) {
+    st.textContent = "Could not reach endpoint (" + err.message + "). Check CORS and that your local server is running.";
+  }
+});
 </script>
 </body>
 </html>
