@@ -2325,6 +2325,43 @@ $("#sbCopyBtn").addEventListener("click", () => {
 /* Initial boot */
 selectScene(0);
 runSandbox();
+
+/* Smooth count-up animation for proof-strip & overview metric numbers */
+(function animateNumbers(){
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const targets = $$(".proof-cell b, .metric-box .v");
+  const parseNum = txt => {
+    const m = txt.match(/(\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    const idx = m.index, raw = m[1];
+    return { prefix: txt.slice(0, idx), num: parseFloat(raw), dec: (raw.split(".")[1] || "").length, suffix: txt.slice(idx + raw.length) };
+  };
+  const runCounter = el => {
+    if (el.dataset.counted) return;
+    el.dataset.counted = "1";
+    const info = parseNum(el.textContent.trim());
+    if (!info || info.num === 0) return;
+    const dur = 950, start = performance.now();
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const tick = now => {
+      const p = Math.min(1, (now - start) / dur);
+      const val = (info.num * ease(p)).toFixed(info.dec);
+      el.textContent = info.prefix + val + info.suffix;
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.isIntersecting) { runCounter(en.target); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.25 });
+    targets.forEach(el => io.observe(el));
+  } else {
+    targets.forEach(runCounter);
+  }
+})();
 </script>
 </body>
 </html>
