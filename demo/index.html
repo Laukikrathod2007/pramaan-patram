@@ -1922,12 +1922,43 @@ $("#jpSendApiBtn").addEventListener("click", async () => {
   try {
     const r = await fetch(url, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(jpBuild()) });
     const data = await r.json();
-    st.textContent = `HTTP ${r.status} — live response received.`;
-    jpRender(verifyDocObject(data));
+    if (!r.ok) { st.textContent = `HTTP ${r.status}: ${data.error || "error"}`; return; }
+    st.textContent = `HTTP ${r.status} — verified by full Python engine.`;
+    // Normalize real Python verify_extraction dict -> UI table shape
+    if (data.fields && !Array.isArray(data.fields)) {
+      const rows = Object.entries(data.fields).map(([field, f]) => ({
+        field, value: f.value, status: f.status, issues: f.issues || []
+      }));
+      jpRender({
+        doc_id: data.doc_id || "api-sample",
+        doc_type: data.doc_type || "prescription",
+        language: data.language || "en",
+        routing: data.routing || "red",
+        gate_exit_code: data.gate_exit_code ?? (data.routing === "green" ? 0 : data.routing === "amber" ? 1 : 2),
+        injection_detected: Boolean(data.injection_detected),
+        fields: rows,
+        message: (data.user_message && data.user_message.text) || MSGS[data.language || "en"][data.routing || "red"],
+        source: "live full Python backend (pramaan.verify.verify_extraction)"
+      });
+    } else {
+      jpRender(verifyDocObject(data));
+    }
   } catch (err) {
     st.textContent = `Could not reach endpoint (${err.message}). Check CORS and server status.`;
   }
 });
+
+/* Auto-detect local `python -m pramaan serve` backend */
+if (location.protocol.startsWith("http")) {
+  fetch("/api/health").then(r => r.ok ? r.json() : null).then(info => {
+    if (info && info.status === "ok") {
+      $("#jpApiUrl").value = location.origin + "/api/verify";
+      const st = $("#jpApiStatus");
+      st.style.display = "block";
+      st.textContent = "Connected automatically to local full Python engine (" + info.engine + ").";
+    }
+  }).catch(() => {});
+}
 
 /* Handwritten -> Inspect in Judge Workbench */
 $$("[data-inspect]").forEach(btn => btn.addEventListener("click", () => {
