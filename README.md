@@ -194,7 +194,10 @@ current-code number is quoted.
 
 - `demo/index.html` — demo UI (single self-contained file, synthetic
   pipeline demo with simulated extraction, not live Patram inference;
-  see `demo/README_DEMO.md`).
+  see `demo/README_DEMO.md`). Live URL once GitHub Pages is enabled:
+  https://laukikrathod2007.github.io/pramaan-patram/demo/
+- Public repository: https://github.com/Laukikrathod2007/pramaan-patram
+- `audit_artifacts/verified_run_summary.json` — ledger-verified public summary and notable case snapshots from the 22 Dec Kaggle Version 2 run.
 - `FAILURE_ANALYSIS.md` — failure taxonomy and analysis, filled 22 Dec
   from the local result JSONs (not shipped in the public clone).
 - `GPU_RUNBOOK.md` — free-GPU runbook for the real Patram run

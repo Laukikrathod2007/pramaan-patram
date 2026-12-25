@@ -73,6 +73,9 @@ kaggle_package/
 /REPO_STAGE_READY_2026-12-22.md
 /PATRAM_OFFICIAL_REVIEW_2026-12-24.md
 
+# Local submission exports
+submission/
+
 # OS / editor
 .DS_Store
 .idea/
