@@ -504,6 +504,9 @@ def main() -> int:
                          "(default ON; up to 1 extra generation/doc). "
                          "--no-second-read disables it -- numbers from "
                          "such a run must say so")
+    ap.add_argument("--revision", default=None,
+                    help="optional Hugging Face commit SHA to pin for strict "
+                         "reproducibility (recorded in output provenance)")
     ap.add_argument("--preflight-only", action="store_true",
                     help="check GPU/token/disk and exit; download nothing")
     args = ap.parse_args()
@@ -537,7 +540,7 @@ def main() -> int:
           f"mode={args.mode}, "
           f"extra_medicine_rows={args.extra_medicine_rows}, "
           f"second_read={second_read_label}")
-    adapter = PatramAdapter(PatramConfig(mode=args.mode))
+    adapter = PatramAdapter(PatramConfig(mode=args.mode, revision=args.revision))
     try:
         print(f"\nLoading {adapter.config.model_id} in mode "
               f"{args.mode!r} (gated download, first run is slow)...")
