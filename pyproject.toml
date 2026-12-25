@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pramaan"
+version = "0.1.0"
+description = "Verified reading of Hindi/Marathi/English hospital paperwork for Patram Innovision Track 3 (Zero silent errors)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Team Midnight Ciphers (Laukik Rathod, Aayush Deshpande, Harshal Yadav)" },
+]
+keywords = [
+    "patram",
+    "bharatgen",
+    "document-ai",
+    "verification",
+    "abstention",
+    "healthcare",
+    "indic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+gpu = [
+    "transformers==4.57.6",
+    "accelerate",
+    "pillow",
+]
+images = [
+    "pillow",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pramaan*"]
