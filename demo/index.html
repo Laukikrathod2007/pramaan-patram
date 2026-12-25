@@ -1078,6 +1078,88 @@ html[data-theme="dark"] .announce {
 html[data-theme="dark"] .proof-cell b {
   letter-spacing: -0.02em;
 }
+/* Subtle, tasteful premium SaaS micro-animations */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes barRise {
+  from { transform: scaleY(0.18); opacity: 0.45; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+@keyframes paneIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes softGlow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.hero h1 { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hero-sub { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both; }
+.hero-ctas { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both; }
+.hero-agent-link { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.22s both; }
+
+.sbar {
+  transform-origin: bottom center;
+  animation: barRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.sbar.b1 { animation-delay: 0.05s; }
+.sbar.b2 { animation-delay: 0.11s; }
+.sbar.b3 { animation-delay: 0.17s; }
+.sbar.b4 { animation-delay: 0.23s; }
+.sbar.b5 { animation-delay: 0.29s; }
+.sbar.b6 { animation-delay: 0.35s; }
+
+/* Proof strip premium hover sheen */
+.proof-cell {
+  position: relative;
+  overflow: hidden;
+  transition: background 0.25s ease;
+}
+.proof-cell::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.proof-cell:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+.proof-cell:hover::after {
+  left: 100%;
+}
+html[data-theme="light"] .proof-cell:hover {
+  background: rgba(30, 29, 36, 0.03);
+}
+html[data-theme="light"] .proof-cell::after {
+  background: linear-gradient(90deg, transparent, rgba(30,29,36,0.35), transparent);
+}
+.proof-cell.ok b {
+  animation: softGlow 3.6s ease-in-out infinite;
+}
+
+.app-pane.active, .sub-pane.active {
+  animation: paneIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.btn {
+  transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn.primary:hover { transform: translateY(-1px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .audit-list { margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
 .audit-list li { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .audit-list li.ok { color: var(--ok-ink); }
