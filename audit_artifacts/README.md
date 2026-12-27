@@ -16,3 +16,7 @@ This directory gives judges and reviewers direct, inspectable proof of every hea
 - All documents are **100% synthetic** — no real patient data, ever.
 - Original run used the 22 Dec pre-fix package on Kaggle `Tesla T4 x2` (`fp16_split`, `second_read=ON`, `model_revision: null` in saved provenance).
 - Full raw result JSONs stay local/gitignored (`results/`).
+
+## Replay the scoring
+
+Run `python replay_results.py` from the repository root. The two decision files contain one JSON object per synthetic page, projected from the saved V2 rows. Each includes the predicted value and status at three stages (raw Patram, verification, and verification with a second read), plus the final page routing and injection flag. Ground truth comes independently from `data/documents.jsonl` and `data/ood_documents.jsonl`. The script checks document identities and the complete final ledger for each set. Fresh inference requires the [GPU setup](../GPU_RUNBOOK.md).

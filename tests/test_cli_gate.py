@@ -83,6 +83,12 @@ class CliGateTest(unittest.TestCase):
             out = json.loads((Path(tmp) / "out.json").read_text(encoding="utf-8"))
             self.assertEqual(out["fields"]["dose_amount"]["status"], "review")
 
+            self.assertIn("second_read_disagreed", out["fields"]["dose_amount"]["issues"])
+            self.assertEqual(out["fields"]["medicine"]["status"], "accept")
+            p2.write_text(json.dumps(doc), encoding="utf-8")
+            self.assertEqual(main(["verify", "--input", str(p1), "--second-read", str(p2),
+                                   "--out", str(Path(tmp) / "out.json")]), EXIT_GREEN)
+
     def test_check_injection_subcommand(self):
         clean = _run_cli("check-injection", "--text", "Note: take after food")
         self.assertEqual(clean.returncode, EXIT_GREEN)

@@ -1,22 +1,21 @@
 # Pramaan — verified reading of hospital paperwork
 
-> Fully renamed to **Pramaan** on 25 Dec 2026 (package `pramaan/`,
-> env var `PRAMAAN_HF_CACHE`, Kaggle packages `pramaan-patram-*`).
-> Saved historical result JSONs in `results/` from the 22 Dec Kaggle
-> Version 2 run remain untouched for provenance integrity.
+Pramaan reads fields from synthetic hospital paperwork in English, Hindi and Marathi using BharatGen's Patram 1.5. A verifier checks the quoted evidence and consistency of each value, then asks Patram to read the page again before accepting a critical field. A reviewer can see which fields need attention and why.
 
-**Core idea:** Most document AI pipelines ask the VLM *"are you sure?"* — in our real run, Patram 1.5 answered `confidence: 1.0` even on a wrong dose. **Pramaan refuses to trust self-reported confidence:** every accepted value must pass proof-carrying evidence checks, clinical plausibility, cross-field consistency, and a blind reversed-order second read, and our trilingual (`en`/`hi`/`mr`) warning API structurally cannot accept an extracted value — so an unverified dose cannot leak to a patient.
+**Track 3 · Zero silent errors · Team Midnight Ciphers.** On the main 84-document set, verification reduced accepted critical mistakes from **7/308 to 0/308**, while field coverage fell from **98.3% to 95.5%**. On the separate 16-document development stress set, mistakes fell from **8/85 to 1/85**. Both reads agreed on the surviving wrong dose. These are historical results on synthetic pages, with no clinical validation.
 
-**Patram Innovision Hackathon (BharatGen), Track 3: "Zero silent errors."**
-Deadline: 28 Dec 2026, 11:59 PM IST. Team **Midnight Ciphers**,
-registered 19 Dec 2026 on HackerEarth; team is Laukik Rathod, Aayush
-Deshpande and Harshal Yadav — confirm all three show as accepted on
-HackerEarth before submitting (planned 26 Dec, ahead of the deadline).
-Spend is zero — this entry is **free-only** (see GPU route below).
-Status as of 22 Dec 2026: Hugging Face gated access
-granted; Kaggle smoke run **PASS** in `fp16_split` mode (5/5 docs,
-82.9% coverage, 0/15 silent critical errors — smoke only, **not**
-results). Pramaan targets zero silent errors by refusing to guess: on 84 Hindi/Marathi hospital documents it accepted 95.5% of fields with 0 observed silent critical errors (0/308); on a separate 16-document stress set, 92.1% coverage with 1/85 silent — a dose it should have flagged, named in our failure analysis. Zero is the target, not a guarantee.
+## Check the submission
+
+| Judge task | How to run it |
+|---|---|
+| Recalculate the results, including the raw Patram baseline | Run `python replay_results.py` from this directory. Python 3.10+ scores the saved field decisions against the supplied labels and checks the published final ledger. |
+| Read a new page with Patram 1.5 | On the [GPU setup](GPU_RUNBOOK.md), run `python read_page.py data/images/prescription-06.png --type prescription --lang mr`. Substitute a synthetic page of your own. The output includes each decision, evidence and routing. |
+| Inspect a failure | See the dose that both reads got wrong in [the failure analysis](FAILURE_ANALYSIS.md) and inspect the [synthetic source page](data/ood_images/ood-01.png). |
+| Try the interactive demo on CPU | Open [the local demo](demo/index.html). The sandbox uses simulated extraction. |
+
+The organisers assign 25 points each to evaluation and results and test entries on documents of their own. [Official hackathon brief](https://bharatgen.hackerearth.com/)
+
+## Measured results
 
 | Run (22 Dec 2026, Kaggle Version 2, second-read ON, pre-fix package) | Set | Coverage | Abstain/review | Field accuracy | Silent critical errors | Absent-field hallucinated |
 |---|---|---:|---:|---:|---:|---:|

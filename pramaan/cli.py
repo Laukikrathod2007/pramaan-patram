@@ -28,7 +28,7 @@ from collections import Counter
 from pathlib import Path
 
 from .generator import FIELD_SPECS
-from .verify import detect_injection, verify_extraction
+from .verify import detect_injection, evidence_supports_value, verify_extraction
 
 EXIT_GREEN = 0
 EXIT_AMBER = 1
@@ -132,27 +132,13 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     try:
         extraction = _read_json(args.input)
         second_read = _read_json(args.second_read) if args.second_read else None
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        verified, code = _verify_payload(
+            extraction, second_read, args.lang, args.critical_fields)
+        _write_json(verified, args.out)
+        return code
+    except (OSError, ValueError) as exc:
         sys.stderr.write(f"pramaan verify error: {exc}\n")
         return EXIT_ERROR
-
-    doc_type = extraction["doc_type"]
-    critical = _critical_for(doc_type, args.critical_fields)
-    lang = args.lang or extraction.get("language") or "en"
-    raw_text = extraction.get("raw_response")
-
-    verified = verify_extraction(
-        extraction,
-        critical_fields=critical,
-        language=lang,
-        model_output_text=raw_text if isinstance(raw_text, str) else None,
-        second_read=second_read,
-    )
-    routing = verified.get("routing", "red")
-    code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)
-    verified["gate_exit_code"] = code
-    _write_json(verified, args.out)
-    return code
 
 
 def _cmd_check_injection(args: argparse.Namespace) -> int:
@@ -165,6 +151,35 @@ def _cmd_check_injection(args: argparse.Namespace) -> int:
 def _cmd_example(args: argparse.Namespace) -> int:
     _write_json(EXAMPLE_EXTRACTION, args.out)
     return EXIT_GREEN
+
+
+def _saved_reader(primary: dict, second: dict):
+    if not isinstance(second, dict) or not isinstance(second.get("fields"), dict):
+        raise ValueError("Second read must be an extraction with a fields object.")
+    for key in ("doc_type", "doc_id"):
+        if second.get(key) != primary.get(key):
+            raise ValueError(f"Second read must match the primary {key}.")
+    fields = second["fields"]
+    evidence = [str(entry.get("evidence_text", "")) for entry in fields.values()
+                if isinstance(entry, dict)]
+    flagged = detect_injection("\n".join([str(second.get("raw_response", "")), *evidence]))
+
+    def read(doc_id, name, current_value):
+        entry = fields.get(name)
+        if flagged or not isinstance(entry, dict) or entry.get("value") is None:
+            return None
+        status = entry.get("model_status", entry.get("status"))
+        confidence = entry.get("confidence")
+        if status not in ("accept", "review", "abstain"):
+            status = "review"
+        if status == "accept" and (
+            type(confidence) not in (float, int) or not 0.6 <= confidence <= 1
+            or not evidence_supports_value(name, entry["value"], str(entry.get("evidence_text") or ""))
+        ):
+            status = "review"
+        return {**entry, "status": status}
+
+    return read
 
 
 def _verify_payload(extraction: dict, second_read: dict | None = None,
@@ -181,12 +196,14 @@ def _verify_payload(extraction: dict, second_read: dict | None = None,
     critical = _critical_for(doc_type, critical_override)
     use_lang = lang or extraction.get("language") or "en"
     raw_text = extraction.get("raw_response")
+    if second_read is None:
+        second_read = extraction.get("second_read")
     verified = verify_extraction(
         extraction,
         critical_fields=critical,
         language=use_lang,
         model_output_text=raw_text if isinstance(raw_text, str) else None,
-        second_read=second_read,
+        second_read=_saved_reader(extraction, second_read) if second_read is not None else None,
     )
     routing = verified.get("routing", "red")
     code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)

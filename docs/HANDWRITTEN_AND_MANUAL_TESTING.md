@@ -56,7 +56,12 @@ See [`docs/INTEGRATION_GUIDE.md`](INTEGRATION_GUIDE.md) for the full JSON schema
 Because real medical records contain PHI, never upload real patient prescriptions to the Patram Playground. Instead:
 1. Write **3–5 mock prescriptions by hand** on paper using fake patient codes (e.g., `SYN-TEST-01`), generic medicines (`Metformin 500 mg 1-0-1`), and deliberate degradations (dim light, skew, smudge, or Devanagari numerals `५००`).
 2. Photograph them with a phone camera.
-3. Run the gated open weights on free Kaggle `T4 ×2` using `kaggle_smoke.py --revision <HF-SHA>` (or the `PatramAdapter` in `pramaan/patram_adapter.py`) and pipe the extracted JSON through `python -m pramaan verify`.
+3. From the repository root on the [configured GPU environment](../GPU_RUNBOOK.md), run the command below. Replace the image path with your synthetic photo. Use `--lang hi` or `--lang mr` for the warning language. A successful run prints field decisions and the page routing as JSON.
+
+```bash
+python read_page.py data/images/prescription-06.png --type prescription --lang mr
+```
+
 
 ---
 
