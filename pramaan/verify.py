@@ -855,7 +855,9 @@ def verify_extraction(extraction: dict, source_text: str = "",
                       second_read=None,
                       today: date | None = None,
                       expected_fields: list[str] | None = None,
-                      optional_fields: set[str] | None = None) -> dict:
+                      optional_fields: set[str] | None = None,
+                      ocr_text: str | None = None,
+                      image_path: str | None = None) -> dict:
     """Attach accept/review/abstain per field plus green/amber/red routing.
 
     Also attaches ``user_message`` / ``field_messages`` (en/hi/mr, see
@@ -894,6 +896,14 @@ def verify_extraction(extraction: dict, source_text: str = "",
     are unaffected. Malformed field entries (non-dict) abstain rather
     than crash. Critical/test-name values must be contained in their
     own evidence string (``evidence_does_not_support_value``).
+    
+    ``ocr_text`` (optional): Raw OCR text from the document image for
+    independent dose verification. When provided, dose_amount fields
+    are compared against OCR readings. Disagreements trigger review.
+    OCR comparison results are attached to the field as ``ocr_check``.
+    
+    ``image_path`` (optional): Path to document image for future OCR
+    integration. Currently unused but reserved for automatic OCR.
     """
     critical_fields = critical_fields or set()
     raw_fields = extraction.get("fields", {})
@@ -1084,6 +1094,33 @@ def verify_extraction(extraction: dict, source_text: str = "",
         if not empty:
             seen_rows.setdefault(key, suffix)
         prev_empty = empty
+
+    # OCR comparison check for dose fields (when OCR text is provided)
+    # This runs after all other validation but before routing, so a
+    # disagreement can downgrade an accepted dose to review.
+    if ocr_text:
+        from .ocr_check import apply_ocr_check_to_field
+        # Determine if this is a multi-row prescription
+        medicine_fields = [n for n in verified if _base_field_name(n) == "medicine"]
+        is_multi_row = len(medicine_fields) > 1
+        
+        # Check each dose_amount field
+        for name in verified:
+            if _base_field_name(name) == "dose_amount":
+                suffix = name[len("dose_amount"):]
+                medicine_name = None
+                if f"medicine{suffix}" in verified:
+                    medicine_name = verified[f"medicine{suffix}"].get("value")
+                
+                # Apply OCR check and potentially downgrade status
+                verified[name] = apply_ocr_check_to_field(
+                    field_data=verified[name],
+                    field_name=name,
+                    ocr_text=ocr_text,
+                    image_path=image_path,
+                    is_multi_row=is_multi_row,
+                    medicine_name=medicine_name
+                )
 
     result = {
         "doc_id": extraction.get("doc_id"),

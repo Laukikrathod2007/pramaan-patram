@@ -116,7 +116,12 @@ def _write_json(obj: dict, out_path: str | None) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
     else:
-        sys.stdout.write(text)
+        # Force UTF-8 encoding for stdout to handle Devanagari characters
+        try:
+            sys.stdout.buffer.write(text.encode("utf-8"))
+        except AttributeError:
+            # Fallback if buffer is not available
+            sys.stdout.write(text)
 
 
 def _critical_for(doc_type: str, override: str | None) -> set[str]:
@@ -136,8 +141,14 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         sys.stderr.write(f"pramaan verify error: {exc}\n")
         return EXIT_ERROR
 
-    doc_type = extraction["doc_type"]
+    doc_type = extraction.get("doc_type")
+    if doc_type not in FIELD_SPECS:
+        sys.stderr.write(f"pramaan verify error: doc_type must be one of {list(FIELD_SPECS.keys())}\n")
+        return EXIT_ERROR
+    
     critical = _critical_for(doc_type, args.critical_fields)
+    # Extract expected field names from FIELD_SPECS for this document type
+    expected_fields = [field_name for field_name, _label, _is_critical in FIELD_SPECS[doc_type]]
     lang = args.lang or extraction.get("language") or "en"
     raw_text = extraction.get("raw_response")
 
@@ -147,6 +158,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
         language=lang,
         model_output_text=raw_text if isinstance(raw_text, str) else None,
         second_read=second_read,
+        expected_fields=expected_fields,
     )
     routing = verified.get("routing", "red")
     code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)
@@ -179,6 +191,9 @@ def _verify_payload(extraction: dict, second_read: dict | None = None,
     if "fields" not in extraction or not isinstance(extraction["fields"], dict):
         raise ValueError("Input JSON must have a 'fields' object.")
     critical = _critical_for(doc_type, critical_override)
+    # Extract expected field names from FIELD_SPECS for this document type
+    # Format: [(field_name, label, is_critical), ...]
+    expected_fields = [field_name for field_name, _label, _is_critical in FIELD_SPECS[doc_type]]
     use_lang = lang or extraction.get("language") or "en"
     raw_text = extraction.get("raw_response")
     verified = verify_extraction(
@@ -187,6 +202,7 @@ def _verify_payload(extraction: dict, second_read: dict | None = None,
         language=use_lang,
         model_output_text=raw_text if isinstance(raw_text, str) else None,
         second_read=second_read,
+        expected_fields=expected_fields,
     )
     routing = verified.get("routing", "red")
     code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)
