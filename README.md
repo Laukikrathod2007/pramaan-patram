@@ -229,7 +229,7 @@ LICENSE            Apache-2.0
 | **Repo** | https://github.com/Laukikrathod2007/pramaan-patram |
 | **Demo** | https://laukikrathod2007.github.io/pramaan-patram/demo/index.html |
 | **Run summary** | [audit_artifacts/verified_run_summary.json](audit_artifacts/verified_run_summary.json) |
-| **Write-up** | [WRITEUP.md](WRITEUP.md) |
+| **Video** | https://youtu.be/VCIUGAuv-x8 |
 | **Failure analysis** | [FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md) |
 
 ---
