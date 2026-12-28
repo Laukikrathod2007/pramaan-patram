@@ -1,0 +1,55 @@
+{
+  "description": "Independent OCR dose-disagreement experiment evidence, kept separate per evidence source.",
+  "rule": "Only an unambiguous single explicit dose-label line (Hin Tesseract, psm 6, label-anchored regex after Devanagari normalisation) may confirm or contradict an accepted first-row dose. Multi-row pages are never compared and are reported as ambiguous_row.",
+  "sources": {
+    "archived_local_replay": {
+      "file": "results/dose_ocr_replay.json (gitignored, local-only; counts preserved verbatim below)",
+      "mode": "archived",
+      "counts": {
+        "main": {
+          "pages": 56,
+          "accepted_before": 45,
+          "accepted_after": 40,
+          "ocr_comparable": 21,
+          "correct_accepted_before": 45,
+          "correct_newly_reviewed": 5,
+          "wrong_accepted_before": 0,
+          "wrong_newly_reviewed": 0
+        },
+        "ood_seen_dev": {
+          "pages": 14,
+          "accepted_before": 9,
+          "accepted_after": 8,
+          "ocr_comparable": 1,
+          "correct_accepted_before": 8,
+          "correct_newly_reviewed": 0,
+          "wrong_accepted_before": 1,
+          "wrong_newly_reviewed": 1
+        }
+      },
+      "known_cases": {
+        "ood-01": "model 400 vs OCR 500 -> downgraded to review (labelled 500)",
+        "prescription-02": "model 10 vs OCR 40 -> disagreement recorded (model correct)",
+        "prescription-14": "model 10 vs OCR 40 -> disagreement recorded (model correct)",
+        "prescription-17": "model 10 vs OCR 0 -> disagreement recorded (model correct)"
+      }
+    },
+    "fresh_kaggle_run": {
+      "run_id": "kaggle scriptVersionId 388556870",
+      "model": "bharatgenai/Patram1.5-7B revision 02bef1fe7f87ee19288aacca852a7314567e3d96",
+      "hardware": "2x Tesla T4, fp16_split",
+      "counts": {
+        "main": {"pages": 56, "accepted_before": 41, "accepted_after": 38, "ocr_comparable": 19, "wrong_newly_reviewed": 0, "correct_newly_reviewed": 3},
+        "ood_seen_dev": {"pages": 14, "accepted_before": 11, "accepted_after": 10, "ocr_comparable": 1, "wrong_newly_reviewed": 1, "correct_newly_reviewed": 0}
+      },
+      "original_output": "results/dose_ocr_live.json missing from this machine; owner retrieval from Kaggle output required (recorded blocker)"
+    },
+    "local_rerun_2026_12_27": {
+      "command": "python dose_experiment.py --out <tmp>",
+      "exit_code": 0,
+      "ocr_dependency": "tesseract_hin_missing (installed langs: eng, osd)",
+      "outcome": "All OCR readings unavailable; ocr_unavailable equals accepted_before for every page, no field was confirmed or contradicted. The archived counts above were NOT overwritten."
+    }
+  },
+  "interpretation": "Archived (5 main / 0 ood correct doses newly reviewed, 1 ood wrong dose caught) and fresh Kaggle (3 main) runs are separate evidence and must be reported separately, never merged."
+}

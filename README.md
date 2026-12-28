@@ -8,7 +8,7 @@ Pramaan reads fields from synthetic hospital paperwork in English, Hindi and Mar
 
 | Judge task | How to run it |
 |---|---|
-| Recalculate the results, including the raw Patram baseline | Run `python replay_results.py` from this directory. Python 3.10+ scores the saved field decisions against the supplied labels and checks the published final ledger. |
+| Recalculate the results, including the raw Patram baseline | Run `python replay_results.py` from this directory. Python 3.10+ scores the saved field decisions against the supplied labels and checks the published final ledger. The same command also prints the **handwriting-style subset** (6 documents / 22 critical fields: raw 41/41 accepted-correct at 97.6% coverage → verified 40/40 at 95.2%, 0/22 critical silent) so handwritten-document behaviour is quoted from evidence, not assertion. |
 | Read a new page with Patram 1.5 | On the [GPU setup](GPU_RUNBOOK.md), run `python read_page.py data/images/prescription-06.png --type prescription --lang mr`. Substitute a synthetic page of your own. The output includes each decision, evidence and routing. |
 | Inspect a failure | See the dose that both reads got wrong in [the failure analysis](FAILURE_ANALYSIS.md) and inspect the [synthetic source page](data/ood_images/ood-01.png). |
 | Try the interactive demo on CPU | Open [the local demo](demo/index.html). The sandbox uses simulated extraction. |
@@ -171,7 +171,7 @@ OOD results are always reported separately, never merged into the
 python3 generate_dataset.py     # writes data/documents.jsonl + data/rendered/*.html
 python3 generate_ood.py         # writes data/ood_documents.jsonl (16 OOD docs)
 python3 eval.py                 # one-command eval table (smoke test, see limits)
-python3 -m unittest discover -s tests -v   # 259 tests: 259 pass (2 skipped in
+python3 -m unittest discover -s tests -v   # 298 tests: 298 pass (2 skipped in
                                 # local/public clones by Kaggle zip guard)
 ```
 
@@ -197,7 +197,8 @@ current-code number is quoted.
   see `demo/README_DEMO.md`). Live URL once GitHub Pages is enabled:
   https://laukikrathod2007.github.io/pramaan-patram/demo/
 - **Ready-to-use Safety Gate CLI:** `python -m pramaan verify --input extraction.json --lang hi` (exit `0=green`, `1=amber`, `2=red`, zero GPU, stdlib-only). See [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md).
-- **Handwritten documents & manual judge testing:** 6 `handwriting_style` images (`data/images/`), interactive browser Judge Sandbox (`demo/index.html#sandbox`), and copy-paste manual test guide in [docs/HANDWRITTEN_AND_MANUAL_TESTING.md](docs/HANDWRITTEN_AND_MANUAL_TESTING.md).
+- **Handwritten documents & manual judge testing:** 6 `handwriting_style` images (`data/images/`), interactive browser Judge Sandbox (`demo/index.html#sandbox`), and copy-paste manual test guide in [docs/HANDWRITTEN_AND_MANUAL_TESTING.md](docs/HANDWRITTEN_AND_MANUAL_TESTING.md). Measured on that subset: 0/22 critical silent errors after verification (`python replay_results.py` prints the table).
+- **OCR dose cross-check:** extractions may carry an `ocr_text` field; any accepted `dose_amount` it contradicts is downgraded to review with both readings attached, multi-row pages are reported as `ambiguous_row` instead of guessed, and the experiment evidence lives in `audit_artifacts/ocr_dose_experiment.json`.
 - Public repository: https://github.com/Laukikrathod2007/pramaan-patram
 - `audit_artifacts/verified_run_summary.json` — ledger-verified public summary and notable case snapshots from the 22 Dec Kaggle Version 2 run.
 - `FAILURE_ANALYSIS.md` — failure taxonomy and analysis, filled 22 Dec

@@ -21,6 +21,21 @@ Six pre-rendered synthetic `handwriting_style` documents ship inside `data/image
 
 **Honest limitation:** These are computer-rendered handwriting-style proxy templates, not real doctors' cursive handwriting or wet ink stamps. See section 3 below for testing on your own real handwritten mock photos.
 
+### Measured on this subset (22 Dec Kaggle V2 replay, synthetic labels)
+
+Reproduce with `python replay_results.py` — it prints the handwriting-style subset alongside the full tables.
+
+| Stage | Coverage | Accepted correct | Critical silent errors |
+|---|---:|---:|---:|
+| Raw Patram 1.5 | 97.6% | 41/41 | 0/22 |
+| Verification, no second read | 95.2% | 40/40 | 0/22 |
+| Verification + blind second read | 95.2% | 40/40 | 0/22 |
+
+Zero silent critical errors on these six pages, with one additional field
+sent to review rather than accepted. Numbers are historical, synthetic,
+and handwriting-style proxies only — they are not evidence about real
+clinical handwriting.
+
 ---
 
 ## 2. Three Ways Judges Can Test Manually

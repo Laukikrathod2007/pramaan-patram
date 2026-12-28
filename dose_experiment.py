@@ -1,5 +1,4 @@
 """Test a selective pixel-based dose disagreement rule on synthetic pages.
-
 With --live, run fresh Patram primary and blind reads. The default replays
 archived Patram decisions. Labels are consulted only after each decision.
 """
@@ -9,22 +8,17 @@ from decimal import Decimal
 import json
 from pathlib import Path
 import re
-import subprocess
-
+from subprocess import CalledProcessError
 from read_page import read_page
+from pramaan.ocr_check import single_explicit_dose
 
 ROOT = Path(__file__).resolve().parent
-DOSE_LINE = re.compile(r"^\s*(?:खुराक|मात्रा|डोस)\s*[:ः]\s*(\d+(?:\.\d+)?)\s*$")
 
 
 def visual_dose(path, tessdata):
-    command = ["tesseract", str(path), "stdout", "-l", "hin", "--psm", "6"]
-    if tessdata:
-        command.extend(["--tessdata-dir", str(tessdata)])
-    output = subprocess.run(command, capture_output=True, check=True, encoding="utf-8")
-    matches = [m[1] for line in output.stdout.splitlines() if (m := DOSE_LINE.fullmatch(line))]
-    # Bind only a single explicit amount to a single medication row.
-    return Decimal(matches[0]) if len(matches) == 1 else None
+    # Shared with the verifier path: one explicit dose-label line binds the
+    # amount to a single medicine row; anything else is not comparable.
+    return single_explicit_dose(path, tessdata)
 
 
 def main():
@@ -41,6 +35,7 @@ def main():
         adapter = PatramAdapter(PatramConfig(revision=args.revision)).load()
     rows = []
     counts = {}
+    ocr_dependency = "tesseract_hin_available"
     for split, labels, images in [("ood", "ood_documents.jsonl", "ood_images"),
                                   ("main", "documents.jsonl", "images")]:
         totals = Counter()
@@ -62,7 +57,15 @@ def main():
                         for k, f in fields.items())
             # Repeated rows can be model hallucinations. Independently check
             # the first field only when the page has one explicit OCR dose line.
-            observed = visual_dose(path, args.tessdata)
+            ocr_error = None
+            try:
+                observed = visual_dose(path, args.tessdata)
+            except (OSError, RuntimeError, CalledProcessError) as exc:
+                # Record the missing OCR dependency instead of silently
+                # treating the page as confirmed.
+                observed = None
+                ocr_error = type(exc).__name__
+                ocr_dependency = "tesseract_hin_missing"
             f = fields["dose_amount"]
             try:
                 value = Decimal(str(f["value"]))
@@ -76,20 +79,23 @@ def main():
             totals["accepted_before"] += accepted
             totals["accepted_after"] += accepted and not flag
             totals["ocr_comparable"] += accepted and observed is not None
+            totals["ocr_unavailable"] += accepted and observed is None
             totals["correct_accepted_before"] += accepted and correct
             totals["correct_newly_reviewed"] += flag and correct
             totals["wrong_accepted_before"] += accepted and not correct
             totals["wrong_newly_reviewed"] += flag and not correct
             row = dict(split=split, doc_id=ident, original_status=f["status"], model_value=f["value"],
                        visual_value=str(observed) if observed is not None else None,
-                       additional_review=flag, expected=truth, model_has_extra_row=multi)
+                       additional_review=flag, expected=truth, model_has_extra_row=multi,
+                       ocr_error=ocr_error)
             rows.append(row)
             if ident == "ood-01":
                 print(json.dumps(row), flush=True)
         counts[split] = dict(totals)
         print(split, dict(totals), flush=True)
     args.out.write_text(json.dumps(dict(mode="live" if args.live else "archived",
-                                        revision=args.revision, counts=counts, rows=rows), indent=2),
+                                        revision=args.revision, ocr_dependency=ocr_dependency,
+                                        counts=counts, rows=rows), indent=2),
                         encoding="utf8")
 
 

@@ -116,7 +116,12 @@ def _write_json(obj: dict, out_path: str | None) -> None:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
     else:
-        sys.stdout.write(text)
+        # Force UTF-8 encoding for stdout to handle Devanagari characters
+        try:
+            sys.stdout.buffer.write(text.encode("utf-8"))
+        except AttributeError:
+            # Fallback if buffer is not available
+            sys.stdout.write(text)
 
 
 def _critical_for(doc_type: str, override: str | None) -> set[str]:
@@ -139,6 +144,7 @@ def _cmd_verify(args: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         sys.stderr.write(f"pramaan verify error: {exc}\n")
         return EXIT_ERROR
+
 
 
 def _cmd_check_injection(args: argparse.Namespace) -> int:
@@ -194,6 +200,9 @@ def _verify_payload(extraction: dict, second_read: dict | None = None,
     if "fields" not in extraction or not isinstance(extraction["fields"], dict):
         raise ValueError("Input JSON must have a 'fields' object.")
     critical = _critical_for(doc_type, critical_override)
+    # Extract expected field names from FIELD_SPECS for this document type
+    # Format: [(field_name, label, is_critical), ...]
+    expected_fields = [field_name for field_name, _label, _is_critical in FIELD_SPECS[doc_type]]
     use_lang = lang or extraction.get("language") or "en"
     raw_text = extraction.get("raw_response")
     if second_read is None:
@@ -204,6 +213,9 @@ def _verify_payload(extraction: dict, second_read: dict | None = None,
         language=use_lang,
         model_output_text=raw_text if isinstance(raw_text, str) else None,
         second_read=_saved_reader(extraction, second_read) if second_read is not None else None,
+        expected_fields=expected_fields,
+        ocr_text=extraction.get("ocr_text") if isinstance(extraction.get("ocr_text"), str) else None,
+        image_path=extraction.get("image_path") if isinstance(extraction.get("image_path"), str) else None,
     )
     routing = verified.get("routing", "red")
     code = ROUTING_EXIT_CODES.get(routing, EXIT_RED)
@@ -440,6 +452,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Windows consoles default to a legacy code page; every payload we
+    # read or print may contain Devanagari evidence text. Force UTF-8 so
+    # piped CLI usage cannot fail with UnicodeEncode/DecodeError.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError, OSError):
+            pass
     parser = build_parser()
     args = parser.parse_args(argv)
     return args.func(args)
