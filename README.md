@@ -257,7 +257,7 @@ current-code number is quoted.
 
 | Requirement | Where it lives |
 |---|---|
-| Public repo + README | this repo (publication pending user approval; `LICENSE` is Apache-2.0, covering our code + synthetic data only — Patram weights stay under BharatGen's terms and are never redistributed here) |
+| Public repo + README | https://github.com/Laukikrathod2007/pramaan-patram (`LICENSE` Apache-2.0, covering our code + synthetic data only — Patram weights stay under BharatGen's terms and are never redistributed here) |
 | accept/review/abstain per answer | `schema/`, `pramaan/verify.py` |
 | One-command eval script | `python3 eval.py` |
 | Own labelled stress set | `generate_dataset.py`, `data/` |
@@ -266,8 +266,8 @@ current-code number is quoted.
 | Failure analysis | `FAILURE_ANALYSIS.md` (filled 22 Dec); silent errors by variant and per language in `eval.py` |
 | Public benchmarks or explain | No downloadable public benchmark measures Hindi/Marathi/English hospital field extraction with accept/review/abstain labelling, so coverage vs silent-error is measured on our labelled 84-doc synthetic stress set (+ separate seen OOD probe). Closest public anchors, cited not ingested: the official Patram-Bench (ICDAR 2026; 52,607 real Indian documents incl. handwriting — HF release still marked "coming soon", re-checked during the window), RxScribe Bench (arXiv:2609.13280; Indian handwritten prescriptions scored field-by-field with severity axes incl. abstention-aware robustness) and Rosheta (arXiv:2612.11437; pharmacist-verified handwritten prescriptions showing silent VLM failures on illegible doses — real clinical data, so motivation-only). Standard benchmarks (DocVQA, OCRBench, OmniDocBench, FUNSD, XFUND, SROIE) are English/non-Indic or restrictive-terms, several scored with ANLS/entity-F1 — partial credit for near-miss numbers, the opposite of zero silent errors. Triangulation trio identified: Sarvam Indic OCR Bench (script), MDPBench (Hindi page/table; no Marathi), CORD v2 (abstention mechanics). **External handwritten holdout finalised:** the synthetic handwritten prescription set `chinmays18/medical-prescription-dataset` (field-level annotations; no upstream licence tag, so consume-and-cite only) is converted to our label schema by `prepare_external_handwritten.py`, provenance pinned in `audit_artifacts/external_handwritten_manifest.json`, scored with the same ledger integers and always reported separately from the headline. **No benchmark result is claimed that was not run**; any unrun item is stated as such, never invented |
 | Demo UI | `demo/index.html` (self-contained, synthetic demo, simulated extraction) |
-| Video ≤3 min | recording pending; link added here once uploaded and tested logged-out |
-| Write-up ≤2 pages | `WRITEUP_DRAFT.md` filled 22 Dec; format to 2 pages + repo URL at submit |
+| Video ≤3 min | link added here once uploaded — shoot from `VIDEO_SCRIPT.md` using the demo at `demo/index.html` |
+| Write-up ≤2 pages | `WRITEUP.md` (clean, no draft banner, repo URL filled) · formatted PDF at `submission/Pramaan_Writeup_2Page.pdf` |
 
 ## Failure taxonomy (what the stress set attacks)
 
