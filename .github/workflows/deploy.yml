@@ -15,25 +15,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Build site folder
+        run: |
+          mkdir -p _site
+          # Copy the demo page
+          cp -r demo _site/demo
+          # Copy data/images so relative paths ../data/images/ work
+          mkdir -p _site/data
+          cp -r data/images _site/data/images
+          cp -r data/ood_images _site/data/ood_images
+          # Copy audit artifact the demo links to
+          mkdir -p _site/audit_artifacts
+          cp audit_artifacts/verified_run_summary.json _site/audit_artifacts/
+          # Root index redirects straight to the demo
+          echo '<meta http-equiv="refresh" content="0;url=demo/index.html">' > _site/index.html
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload site
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Serve the whole repo root so ../data/images/ relative paths work
-          path: .
+          path: _site
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
