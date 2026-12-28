@@ -63,7 +63,7 @@ python -m pramaan verify --input - <<< '{"doc_type":"prescription","fields":{}}'
 ```
 
 **Interactive demo (browser, zero install):**
-Open `demo/index.html` in Chrome — or visit the [live demo](https://laukikrathod2007.github.io/pramaan-patram/demo/).
+Open `demo/index.html` in Chrome — or visit the **[live demo →](https://laukikrathod2007.github.io/pramaan-patram/demo/index.html)**
 Click any preset to see a real verification decision with evidence.
 
 ---
@@ -227,7 +227,7 @@ LICENSE            Apache-2.0
 | | |
 |---|---|
 | **Repo** | https://github.com/Laukikrathod2007/pramaan-patram |
-| **Demo** | https://laukikrathod2007.github.io/pramaan-patram/demo/ |
+| **Demo** | https://laukikrathod2007.github.io/pramaan-patram/demo/index.html |
 | **Run summary** | [audit_artifacts/verified_run_summary.json](audit_artifacts/verified_run_summary.json) |
 | **Write-up** | [WRITEUP.md](WRITEUP.md) |
 | **Failure analysis** | [FAILURE_ANALYSIS.md](FAILURE_ANALYSIS.md) |
