@@ -467,7 +467,7 @@ what still needs the owner.
 
 | Command | Result |
 |---|---|
-| `python -m unittest discover -s tests -q` | exit 0 — 298 tests, 298 pass, 2 skipped |
+| `python -m unittest discover -s tests -q` | exit 0 — 298 tests pass at merge time; **305 pass after dataset finalisation** (7 new offline mapper tests, 2 skipped unchanged) |
 | `python replay_results.py` | exit 0 — main: raw 98.3% / 7/308 silent → verified 95.5% / 0/308; OOD separate: 92.1%, 1/85 silent (ood-01 dose 500→400); handwriting subset: raw 41/41, verified 40/40, 0/22 silent |
 | CLI gate probes (`_verify_payload`) | missing-dose → routing `red`, empty field map → `red`, clean example → `green` |
 | `python -m pramaan example --out …` then `verify --input …` | exit 0 / exit 0 (green), stdout variant with `--lang mr` also exit 0 |
@@ -489,6 +489,30 @@ prescription-02/14 (Patram 10 vs OCR 40 → disagreement recorded), and
 prescription-17 (OCR 0 vs correct 10). The remaining accepted doses had no
 comparable OCR reading; multi-row pages are `ambiguous_row`, never guessed.
 
+### Final dataset decision (recorded 27 Dec 2026)
+
+- External labelled handwriting holdout: `chinmays18/medical-prescription-dataset`
+  (synthetic, field-level medication annotations). Conversion to our label
+  schema is implemented in `prepare_external_handwritten.py` with offline
+  tests (`tests/test_external_handwritten.py`, 7 tests) covering single and
+  multi-row parsing, decimal doses, absent-field `abstain` encoding,
+  criticality parity with the internal prescription schema, suffixed extra
+  rows, and provenance pinning. Executed 27 Dec: `python prepare_external_handwritten.py
+  --split test --count 20` selected 20 documents / 56 medicine rows (16 of 20
+  multi-row) into the local gitignored label file; tracked manifest records
+  upstream revision `6fb167218fe45498eb316545da1898bb0b12256b`, licence tag
+  absent, zero unparsable documents. Derived labels stay gitignored (upstream has
+  no licence tag); tracked provenance lives in
+  `audit_artifacts/external_handwritten_manifest.json`.
+- Citation-only neighbours: Patram-Bench (official BharatGen/IIIT-H ICDAR
+  2026 benchmark; HF release still pending — re-check link until submit),
+  RxScribe Bench (arXiv:2609.13280), Rosheta (arXiv:2612.11437 — real
+  clinical data, motivation-only), Doctor's Handwritten Prescription BD
+  crops (ODbL, identification-only if ever run), DohaScript (gated
+  research licence, not redistributed).
+- Real-ink dose-level handwriting evidence remains the owner's
+  self-authored mock-photo run through `read_page.py` on Kaggle.
+
 ### Final checklist
 
 - **passed** — false-green closed on CLI, batch and HTTP paths (tests
@@ -506,7 +530,10 @@ comparable OCR reading; multi-row pages are `ambiguous_row`, never guessed.
   critical silent) and documented in README +
   `docs/HANDWRITTEN_AND_MANUAL_TESTING.md`.
 - **passed** — package zip provenance guard after resync; demo test-count
-  badge synced to 298.
+  badge synced (305 after dataset finalisation).
+- **passed** — external handwritten holdout dataset finalised: mapper with
+  provenance manifest and offline tests committed; label file intentionally
+  gitignored pending upstream licence clarity.
 - **blocked (owner)** — retrieve the fresh run's original
   `dose_ocr_live.json` from Kaggle output 388556870 into `results/`
   (recorded as a blocker; archived replay preserved untouched).

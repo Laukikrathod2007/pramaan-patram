@@ -78,9 +78,42 @@ python read_page.py data/images/prescription-06.png --type prescription --lang m
 ```
 
 
+### External handwritten holdout — the finalised dataset
+
+The labelled external handwriting set is the public synthetic handwritten
+prescription collection
+[`chinmays18/medical-prescription-dataset`](https://huggingface.co/datasets/chinmays18/medical-prescription-dataset)
+(~1–10k synthetic pages with per-medication structured annotations). It was
+chosen because it is the only candidate that is simultaneously synthetic
+(respecting this project's no-real-records rule) and field-labelled at the
+medicine / dose / frequency level our verifier scores.
+
+Build the labels from the repository root:
+
+```bash
+python prepare_external_handwritten.py --split test --count 20
+```
+
+The command pins provenance (dataset revision SHA, per-document annotation
+and image paths) into the tracked
+`audit_artifacts/external_handwritten_manifest.json` and writes the derived
+label file `data/external_handwritten_documents.jsonl`, which stays local
+and gitignored because the upstream dataset carries no licence tag — it is
+consumed and cited, never redistributed. Scoring runs through the same
+ledger integers as the main set and is always reported as its own table,
+never merged into the 84-document headline.
+
+Two neighbouring handwritten resources were evaluated and deliberately kept
+citation-only: the *Doctor's Handwritten Prescription BD* crops (real ink,
+Roman script, medicine names only — no dose fields) and *DohaScript*
+(consented Hindi handwriting under a research-only licence). Real-ink dose
+reading is covered instead by the self-authored mock-photo test in section 3.
+
 ---
 
 ## 3. What Judges Should Expect to See
+
+
 - **Order-of-magnitude dose errors** (e.g., `400 → 4`, `10 → 1`) → **`amber` (`review`)**, never silently accepted.
 - **Unknown brand names** (outside the 8-medicine prototype formulary) → **`amber` (`review`)** until paired with a pharmacist-reviewed formulary.
 - **Echoed prompt injections** → **`red` (blocked, exit `2`)**.

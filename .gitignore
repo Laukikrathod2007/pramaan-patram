@@ -40,6 +40,11 @@ hf_cache/
 .hf_cache/
 .cache/
 
+# External handwritten holdout — derived labels kept local (upstream dataset
+# has no licence tag; consume-and-cite only). Tracked manifest lives in
+# audit_artifacts/external_handwritten_manifest.json instead.
+/data/external_handwritten_documents.jsonl
+
 # Run outputs (commit only curated, synthetic-only result tables elsewhere)
 results/
 *.log
